@@ -61,7 +61,7 @@ public final class AllayCapture {
 		ItemStack box = new ItemStack(ModContent.ALLAY_BOX_ITEM);
 
 		if (!player.getInventory().add(box)) {
-			player.drop(box, false);
+			Containers.dropItemStack(level, player.getX(), player.getY(), player.getZ(), box);
 		}
 
 		level.playSound(null, x, y, z, SoundEvents.ALLAY_ITEM_GIVEN, SoundSource.PLAYERS, 1.0F, 1.0F);
