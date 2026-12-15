@@ -3,11 +3,11 @@ package com.allaybox;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -52,16 +52,20 @@ public class AllayBoxBlock extends BaseEntityBlock {
 	}
 
 	/**
-	 * Breaking the box drops its 27 storage slots. The filter row holds display copies only,
-	 * so it is not dropped (that would duplicate items).
+	 * In survival the loot table drops the box with its contents. Creative mode skips loot tables,
+	 * so (like a shulker box) drop a filled box here, or the contents would be lost.
 	 */
 	@Override
-	public void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
-		if (level.getBlockEntity(pos) instanceof AllayBoxBlockEntity box) {
-			Containers.dropContents(level, pos, box);
-			level.updateNeighbourForOutputSignal(pos, this);
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		if (!level.isClientSide() && player.isCreative()
+				&& level.getBlockEntity(pos) instanceof AllayBoxBlockEntity box && !box.isCompletelyEmpty()) {
+			ItemStack stack = new ItemStack(this);
+			stack.applyComponents(box.collectComponents());
+			ItemEntity drop = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+			drop.setDefaultPickUpDelay();
+			level.addFreshEntity(drop);
 		}
 
-		super.affectNeighborsAfterRemoval(state, level, pos, moved);
+		return super.playerWillDestroy(level, pos, state, player);
 	}
 }

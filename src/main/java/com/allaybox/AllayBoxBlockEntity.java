@@ -2,23 +2,22 @@ package com.allaybox;
 
 import java.util.List;
 
-import org.jspecify.annotations.Nullable;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -26,13 +25,18 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Allay Box: a 27-slot chest that pulls in loose items around it.
+ * The Allay Box: a 27-slot chest that pulls in loose items around it, and keeps its contents
+ * when broken, like a shulker box.
  *
  * <p>The block entity itself is the 27-slot storage {@link Container}, so hoppers, comparators and
  * other mods see only the storage. The 9 filter slots live in a separate {@link ItemListContainer}
  * and only hold one-item display copies.
+ *
+ * <p>When the box is broken, the vanilla container base class copies the storage (and a custom
+ * name from an anvil) onto the dropped item as the {@code minecraft:container} component, exactly
+ * like a shulker box. The filter row travels along as the {@code allaybox:filter} component.
  */
-public class AllayBoxBlockEntity extends BlockEntity implements Container, MenuProvider {
+public class AllayBoxBlockEntity extends RandomizableContainerBlockEntity {
 	public static final int STORAGE_SIZE = 27;
 	public static final int FILTER_SIZE = 9;
 
@@ -45,7 +49,7 @@ public class AllayBoxBlockEntity extends BlockEntity implements Container, MenuP
 	/** The box scans every this many ticks. */
 	private static final int SCAN_INTERVAL = 2;
 
-	private final NonNullList<ItemStack> items = NonNullList.withSize(STORAGE_SIZE, ItemStack.EMPTY);
+	private NonNullList<ItemStack> items = NonNullList.withSize(STORAGE_SIZE, ItemStack.EMPTY);
 	private final ItemListContainer filter = new ItemListContainer(FILTER_SIZE, this::setChanged);
 
 	private int tickCounter = 0;
@@ -57,6 +61,16 @@ public class AllayBoxBlockEntity extends BlockEntity implements Container, MenuP
 
 	public Container getFilter() {
 		return filter;
+	}
+
+	/** True when both storage and filter are empty (a brand-new box). */
+	public boolean isCompletelyEmpty() {
+		return isEmpty() && filter.isEmpty();
+	}
+
+	/** Items that can't go inside container items (shulker boxes, other Allay Boxes) are refused. */
+	public static boolean canStore(ItemStack stack) {
+		return stack.getItem().canFitInsideContainerItems();
 	}
 
 	// ---------------------------------------------------------------- vacuum
@@ -87,7 +101,7 @@ public class AllayBoxBlockEntity extends BlockEntity implements Container, MenuP
 		for (ItemEntity itemEntity : nearby) {
 			ItemStack stack = itemEntity.getItem();
 
-			if (stack.isEmpty() || !box.matchesFilter(stack) || !box.hasRoomFor(stack)) {
+			if (stack.isEmpty() || !canStore(stack) || !box.matchesFilter(stack) || !box.hasRoomFor(stack)) {
 				continue;
 			}
 
@@ -185,6 +199,41 @@ public class AllayBoxBlockEntity extends BlockEntity implements Container, MenuP
 		return stack;
 	}
 
+	// ---------------------------------------------------------------- shulker-style behaviour
+
+	/**
+	 * Breaking the box must NOT spill its contents: they go into the dropped item instead
+	 * (see the loot table). Same as {@code ShulkerBoxBlockEntity}.
+	 */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+	}
+
+	/** Reads storage (via super) and the filter row from a placed item. */
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter components) {
+		super.applyImplicitComponents(components);
+		filter.getItems().clear();
+		components.getOrDefault(ModContent.FILTER_COMPONENT, ItemContainerContents.EMPTY).copyInto(filter.getItems());
+	}
+
+	/** Writes storage (via super) and the filter row onto the dropped item. */
+	@Override
+	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+		super.collectImplicitComponents(components);
+
+		if (!filter.isEmpty()) {
+			components.set(ModContent.FILTER_COMPONENT, ItemContainerContents.fromItems(filter.getItems()));
+		}
+	}
+
+	/** Keeps the raw save data from being copied onto the item a second time. */
+	@Override
+	public void removeComponentsFromTag(ValueOutput output) {
+		super.removeComponentsFromTag(output);
+		output.discard("Filter");
+	}
+
 	// ---------------------------------------------------------------- saving
 
 	@Override
@@ -197,78 +246,42 @@ public class AllayBoxBlockEntity extends BlockEntity implements Container, MenuP
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		items.clear();
+		items = NonNullList.withSize(STORAGE_SIZE, ItemStack.EMPTY);
 		filter.getItems().clear();
 		ContainerHelper.loadAllItems(input, items);
 		ContainerHelper.loadAllItems(input.childOrEmpty("Filter"), filter.getItems());
 	}
 
-	// ---------------------------------------------------------------- menu
+	// ---------------------------------------------------------------- container plumbing
 
 	@Override
-	public Component getDisplayName() {
-		return Component.translatable("block.allaybox.allay_box");
+	protected NonNullList<ItemStack> getItems() {
+		return items;
 	}
 
 	@Override
-	public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-		return new AllayBoxMenu(containerId, inventory, this, filter);
+	protected void setItems(NonNullList<ItemStack> list) {
+		this.items = list;
 	}
-
-	// ---------------------------------------------------------------- Container (storage only)
 
 	@Override
 	public int getContainerSize() {
 		return STORAGE_SIZE;
 	}
 
+	/** Stops hoppers from inserting shulker boxes or other Allay Boxes. */
 	@Override
-	public boolean isEmpty() {
-		for (ItemStack stack : items) {
-			if (!stack.isEmpty()) {
-				return false;
-			}
-		}
-
-		return true;
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return canStore(stack);
 	}
 
 	@Override
-	public ItemStack getItem(int slot) {
-		return items.get(slot);
+	protected Component getDefaultName() {
+		return Component.translatable("block.allaybox.allay_box");
 	}
 
 	@Override
-	public ItemStack removeItem(int slot, int count) {
-		ItemStack result = ContainerHelper.removeItem(items, slot, count);
-
-		if (!result.isEmpty()) {
-			setChanged();
-		}
-
-		return result;
-	}
-
-	@Override
-	public ItemStack removeItemNoUpdate(int slot) {
-		return ContainerHelper.takeItem(items, slot);
-	}
-
-	@Override
-	public void setItem(int slot, ItemStack stack) {
-		items.set(slot, stack);
-		stack.limitSize(getMaxStackSize(stack));
-		setChanged();
-	}
-
-	@Override
-	public boolean stillValid(Player player) {
-		return Container.stillValidBlockEntity(this, player);
-	}
-
-	@Override
-	public void clearContent() {
-		items.clear();
-		setChanged();
+	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+		return new AllayBoxMenu(containerId, inventory, this, filter);
 	}
 }

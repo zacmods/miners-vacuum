@@ -1,20 +1,25 @@
 {
-	"type": "minecraft:block",
-	"pools": [
-		{
-			"rolls": 1,
-			"bonus_rolls": 0,
-			"entries": [
-				{
-					"type": "minecraft:item",
-					"name": "allaybox:allay_box"
-				}
-			],
-			"conditions": [
-				{
-					"condition": "minecraft:survives_explosion"
-				}
-			]
-		}
-	]
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "minecraft:custom_name",
+              "minecraft:container",
+              "minecraft:lock",
+              "allaybox:filter"
+            ],
+            "source": "block_entity"
+          },
+          "name": "allaybox:allay_box"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "allaybox:blocks/allay_box"
 }

@@ -18,7 +18,11 @@ creative tab.
     count as "enchanted book").
 - **Redstone pauses it**, the same as a hopper.
 - Freshly thrown items have the normal 2-second pickup delay before the box grabs them.
-- Breaking the box drops the storage contents but not the filter copies.
+- **Picks up like a shulker box.** Break it and it drops as one item with everything inside:
+  storage, filter settings, and any name you gave it in an anvil. Place it again and it carries on
+  where it left off. This works in creative too. Hovering over the item lists what's inside.
+- Like shulker boxes, Allay Boxes don't stack, can't go inside a shulker box, bundle or another
+  Allay Box, and won't pick up shulker boxes or other Allay Boxes.
 
 ## Building
 Requires JDK 25.
@@ -29,6 +33,12 @@ The mod jar ends up in `build/libs/allay-box-1.0.0.jar`. Put it in your `mods` f
 Fabric API 0.169.3+26.4 (or newer) and Fabric Loader 0.20.1+.
 
 `./gradlew runClient` launches a test game with the mod loaded.
+
+## Design options
+`design-options/` has four texture sets (A to D) and a preview sheet. Option A (blue chest) is in
+use. To switch, copy `option_X_top.png`, `option_X_side.png` and `option_X_bottom.png` over
+`allay_box_top.png`, `allay_box_side.png` and `allay_box_bottom.png` in
+`src/main/resources/assets/allaybox/textures/block/`.
 
 ## Things that are easy to change
 In `AllayBoxBlockEntity.java`:

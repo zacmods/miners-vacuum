@@ -57,8 +57,8 @@ public class AllayBoxMenu extends AbstractContainerMenu {
 
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				this.addSlot(new Slot(storage, col + row * 9,
-						SLOT_X + col * SLOT_SIZE, STORAGE_Y + row * SLOT_SIZE, Slot.Section.CONTAINER));
+				this.addSlot(new StorageSlot(storage, col + row * 9,
+						SLOT_X + col * SLOT_SIZE, STORAGE_Y + row * SLOT_SIZE));
 			}
 		}
 
@@ -142,6 +142,18 @@ public class AllayBoxMenu extends AbstractContainerMenu {
 	public void removed(Player player) {
 		super.removed(player);
 		this.storage.stopOpen(player);
+	}
+
+	/** A storage slot that refuses shulker boxes and other Allay Boxes, like a shulker box slot. */
+	static class StorageSlot extends Slot {
+		StorageSlot(Container container, int index, int x, int y) {
+			super(container, index, x, y, Slot.Section.CONTAINER);
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return AllayBoxBlockEntity.canStore(stack);
+		}
 	}
 
 	/** A display-only slot: it can't be taken from or placed into the normal way. */
