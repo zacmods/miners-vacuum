@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"top": "allaybox:block/allay_box_top",
+		"bottom": "allaybox:block/allay_box_bottom",
+		"side": "allaybox:block/allay_box_side"
+	}
+}

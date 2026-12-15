@@ -1,0 +1,66 @@
+package com.allaybox.client;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
+
+import com.allaybox.AllayBoxMenu;
+
+/**
+ * Built from pieces of the vanilla large-chest texture, so it looks like a normal chest:
+ * three storage rows, a labelled gap, the filter row (tinted allay blue), then the inventory.
+ */
+public class AllayBoxScreen extends AbstractContainerScreen<AllayBoxMenu> {
+	private static final Identifier CHEST_TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
+	private static final int TEXTURE_SIZE = 256;
+	private static final int WIDTH = 176;
+
+	private static final int TOP_HEIGHT = 71;       // title + 3 storage rows
+	private static final int GAP_Y = TOP_HEIGHT;    // where the "Filter" label sits
+	private static final int GAP_HEIGHT = 12;
+	private static final int FILTER_ROW_Y = GAP_Y + GAP_HEIGHT;          // 83
+	private static final int BOTTOM_Y = FILTER_ROW_Y + 18;               // 101
+
+	private static final int FILTER_TINT = 0x4060D8FF;
+	private static final int LABEL_COLOR = 0xFF404040;
+
+	private static final Component FILTER_LABEL = Component.translatable("gui.allaybox.filter");
+
+	public AllayBoxScreen(AllayBoxMenu menu, Inventory inventory, Component title) {
+		super(menu, inventory, title, WIDTH, AllayBoxMenu.IMAGE_HEIGHT);
+		this.inventoryLabelY = AllayBoxMenu.IMAGE_HEIGHT - 94;
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+
+		int x = this.leftPos;
+		int y = this.topPos;
+
+		// Title bar and the three storage rows.
+		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y, 0, 0, WIDTH, TOP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+		// Plain strip for the "Filter" label (borrowed from the blank area above the inventory).
+		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y + GAP_Y, 0, 126, WIDTH, GAP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+		// One more row of slots for the filter.
+		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y + FILTER_ROW_Y, 0, 17, WIDTH, 18, TEXTURE_SIZE, TEXTURE_SIZE);
+		// Player inventory and hotbar.
+		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y + BOTTOM_Y, 0, 126, WIDTH, 96, TEXTURE_SIZE, TEXTURE_SIZE);
+
+		// Tint the filter slots so they read as different from storage.
+		for (int col = 0; col < 9; col++) {
+			int sx = x + AllayBoxMenu.SLOT_X + col * 18;
+			int sy = y + AllayBoxMenu.FILTER_Y;
+			graphics.fill(sx, sy, sx + 16, sy + 16, FILTER_TINT);
+		}
+	}
+
+	@Override
+	protected void extractLabels(GuiGraphicsExtractor graphics) {
+		super.extractLabels(graphics);
+		graphics.text(this.font, FILTER_LABEL, this.titleLabelX, GAP_Y + 2, LABEL_COLOR, false);
+	}
+}

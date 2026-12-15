@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "allaybox",
+	"version": "${version}",
+	"name": "Allay Box",
+	"description": "A chest with an allay inside. Set it down and it pulls in loose items nearby. Put items in its filter row to collect only those.",
+	"authors": [
+		"You"
+	],
+	"license": "MIT",
+	"icon": "assets/allaybox/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.allaybox.AllayBox"
+		],
+		"client": [
+			"com.allaybox.client.AllayBoxClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "allaybox:block/allay_box"
+		}
+	}
+}
