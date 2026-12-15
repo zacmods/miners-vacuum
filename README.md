@@ -35,8 +35,8 @@ Fabric API 0.169.3+26.4 (or newer) and Fabric Loader 0.20.1+.
 `./gradlew runClient` launches a test game with the mod loaded.
 
 ## Design options
-`design-options/` has four texture sets (A to D) and a preview sheet. Option A (blue chest) is in
-use. To switch, copy `option_X_top.png`, `option_X_side.png` and `option_X_bottom.png` over
+`design-options/` has the texture sets that were considered and their preview sheets. The
+dark oak winged box (option D2) is in use. To switch, copy `option_X_top.png`, `option_X_side.png` and `option_X_bottom.png` over
 `allay_box_top.png`, `allay_box_side.png` and `allay_box_bottom.png` in
 `src/main/resources/assets/allaybox/textures/block/`.
 
