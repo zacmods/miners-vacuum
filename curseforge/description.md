@@ -1,5 +1,3 @@
-![Miner's Vacuum](https://raw.githubusercontent.com/zacmods/allay-box/main/curseforge/banner.png)
-
 **Miner's Vacuum** is a chest with an allay living inside it. Set it down next to your mine, farm or build, and it pulls every loose item within 16 blocks straight into itself. No more running back and forth picking up drops.
 
 ## Features
