@@ -16,12 +16,15 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -119,7 +122,7 @@ public class AllayBoxBlockEntity extends RandomizableContainerBlockEntity {
 				} else {
 					itemEntity.setItem(remainder);
 				}
-			} else {
+			} else if (hasClearPath(level, pos, center, itemEntity)) {
 				// Pull the item toward the box. A small upward nudge keeps it from dragging along
 				// the ground. push() also tells clients about the new velocity right away.
 				Vec3 wanted = toBox.normalize().scale(PULL_SPEED).add(0.0, 0.05, 0.0);
@@ -133,6 +136,19 @@ public class AllayBoxBlockEntity extends RandomizableContainerBlockEntity {
 					0.9F + level.getRandom().nextFloat() * 0.3F);
 			box.soundCooldown = 10;
 		}
+	}
+
+	/**
+	 * True if nothing solid stands between the item and the box, so items behind walls or in
+	 * caves below aren't dragged into the stone and left stuck there. Water and other fluids
+	 * don't block the path.
+	 */
+	private static boolean hasClearPath(Level level, BlockPos boxPos, Vec3 boxCenter, ItemEntity item) {
+		// Start slightly above the item's feet so items resting on the ground don't hit the floor.
+		Vec3 from = item.position().add(0.0, 0.25, 0.0);
+		BlockHitResult hit = level.clip(new ClipContext(from, boxCenter,
+				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, item));
+		return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(boxPos);
 	}
 
 	/** True if the filter is empty, or the item matches one of the filter slots (by item type). */

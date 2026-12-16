@@ -16,6 +16,10 @@ creative tab.
   - Filter empty: the box collects everything.
   - Filter set: the box collects only those items (matched by item type, so all enchanted books
     count as "enchanted book").
+- **Needs a clear path.** It only pulls items it can "see": anything behind a wall or under a
+  floor is left alone, so items don't get dragged into stone. Water doesn't block it.
+- **Stops when full.** It only pulls an item if there's room for it, either an empty slot or a
+  matching stack that isn't full yet.
 - **Redstone pauses it**, the same as a hopper.
 - Freshly thrown items have the normal 2-second pickup delay before the box grabs them.
 - **Picks up like a shulker box.** Break it and it drops as one item with everything inside:
