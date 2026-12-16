@@ -1,6 +1,6 @@
 # Allay Box (Fabric, Minecraft Java 26.4)
 
-A chest with an allay inside. Put it down and it pulls loose items within 8 blocks into itself.
+A chest with an allay inside. Put it down and it pulls loose items within 16 blocks into itself.
 
 ## Getting one
 Sneak and right-click an **allay** while holding a **chest**. The allay moves into the chest and you
@@ -42,7 +42,7 @@ dark oak winged box (option D2) is in use. To switch, copy `option_X_top.png`, `
 
 ## Things that are easy to change
 In `AllayBoxBlockEntity.java`:
-- `RADIUS`: how far it reaches (default 8 blocks in every direction)
+- `RADIUS`: how far it reaches (default 16 blocks in every direction)
 - `PULL_SPEED`: how fast items fly in
 - `SCAN_INTERVAL`: how often it looks for items, in ticks
 

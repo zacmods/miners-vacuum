@@ -41,7 +41,7 @@ public class AllayBoxBlockEntity extends RandomizableContainerBlockEntity {
 	public static final int FILTER_SIZE = 9;
 
 	/** How far (in blocks, in every direction) the box reaches for items. */
-	public static final double RADIUS = 8.0;
+	public static final double RADIUS = 16.0;
 	/** Items closer than this to the centre of the box are put inside. */
 	private static final double COLLECT_DISTANCE = 1.3;
 	/** Speed items are pulled at, in blocks per tick. */
