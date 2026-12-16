@@ -14,14 +14,17 @@ Everything needed to create the project at https://authors.curseforge.com and up
 | Main category | Storage |
 | Extra categories | Utility & QoL; Technology › Item Transport (pick only ones that fit, since moderators return projects with unrelated categories) |
 | License | MIT (matches `LICENSE` and `fabric.mod.json`) |
-| Source URL | https://github.com/zacmods/allay-box |
-| Issues URL | https://github.com/zacmods/allay-box/issues |
+| Source URL | https://github.com/zacmods/miners-vacuum |
+| Issues URL | https://github.com/zacmods/miners-vacuum/issues |
 
 ## 2. Description
 
-Paste `curseforge/description.md` into the description editor (switch it to Markdown first).
-The banner at the top loads from GitHub, so this repo has to stay public. To avoid that, upload
-`curseforge/banner.png` to the project's Images tab and swap in the CurseForge link.
+1. Upload `curseforge/banner.png` in the project's **Images** tab.
+2. Paste `curseforge/description.md` into the description editor (switch it to Markdown first).
+3. Insert the uploaded banner at the very top of the description.
+
+The banner is hosted on CurseForge, not GitHub, so the page keeps working even if this repo
+goes private.
 
 Recommended: add 2–3 in-game screenshots to the Images tab, for example the box collecting drops
 in a mine, and the box's screen with a filter set.
@@ -43,6 +46,17 @@ in a mine, and the box's screen with a filter set.
 | Environment | Client and Server |
 | Changelog | The 1.0.0 section of `CHANGELOG.md` |
 | Related projects | Fabric API: **Required dependency** |
+
+## If this repo is private
+
+Links to a private repo show visitors a 404 page, so before uploading:
+- Leave **Source URL** and **Issues URL** empty on CurseForge.
+- Delete the last line of the description (the GitHub link).
+- Remove the `contact` block from `src/main/resources/fabric.mod.json`, then rebuild, so the
+  mod list in game doesn't link to it either.
+
+GitHub Actions builds still run on a private repo (free accounts get a monthly allowance of build
+minutes), and you can still download the jar from the Actions page.
 
 ## 4. After submitting
 

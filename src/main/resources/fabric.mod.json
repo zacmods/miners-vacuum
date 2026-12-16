@@ -8,8 +8,8 @@
 		"ZacMods"
 	],
 	"contact": {
-		"sources": "https://github.com/zacmods/allay-box",
-		"issues": "https://github.com/zacmods/allay-box/issues"
+		"sources": "https://github.com/zacmods/miners-vacuum",
+		"issues": "https://github.com/zacmods/miners-vacuum/issues"
 	},
 	"license": "MIT",
 	"icon": "assets/minersvacuum/icon.png",

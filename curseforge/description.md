@@ -39,4 +39,4 @@ Install it on both the server and every player's game.
 
 ---
 
-Source code and bug reports: [GitHub](https://github.com/zacmods/allay-box)
+Source code and bug reports: [GitHub](https://github.com/zacmods/miners-vacuum)
