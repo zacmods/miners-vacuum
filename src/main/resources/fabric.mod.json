@@ -1,21 +1,25 @@
 {
 	"schemaVersion": 1,
-	"id": "allaybox",
+	"id": "minersvacuum",
 	"version": "${version}",
-	"name": "Allay Box",
-	"description": "A chest with an allay inside. Set it down and it pulls in loose items nearby. Put items in its filter row to collect only those.",
+	"name": "Miner's Vacuum",
+	"description": "A chest with an allay inside. Set it down and it pulls in loose items within 16 blocks. Use its filter row to collect only the items you want. Picks up with its contents inside, like a shulker box.",
 	"authors": [
-		"You"
+		"ZacMods"
 	],
+	"contact": {
+		"sources": "https://github.com/zacmods/allay-box",
+		"issues": "https://github.com/zacmods/allay-box/issues"
+	},
 	"license": "MIT",
-	"icon": "assets/allaybox/icon.png",
+	"icon": "assets/minersvacuum/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.allaybox.AllayBox"
+			"com.zacmods.minersvacuum.MinersVacuum"
 		],
 		"client": [
-			"com.allaybox.client.AllayBoxClient"
+			"com.zacmods.minersvacuum.client.MinersVacuumClient"
 		]
 	},
 	"depends": {

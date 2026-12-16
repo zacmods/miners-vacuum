@@ -1,0 +1,5 @@
+{
+	"block.minersvacuum.miners_vacuum": "Miner's Vacuum",
+	"item.minersvacuum.miners_vacuum": "Miner's Vacuum",
+	"gui.minersvacuum.filter": "Filter (empty = collect all)"
+}
