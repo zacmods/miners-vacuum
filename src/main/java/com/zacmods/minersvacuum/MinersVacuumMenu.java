@@ -147,7 +147,7 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 	/** A storage slot that refuses shulker boxes and other Miner's Vacuums, like a shulker box slot. */
 	static class StorageSlot extends Slot {
 		StorageSlot(Container container, int index, int x, int y) {
-			super(container, index, x, y, Slot.Section.CONTAINER);
+			super(container, index, x, y);
 		}
 
 		@Override
@@ -159,7 +159,7 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 	/** A display-only slot: it can't be taken from or placed into the normal way. */
 	static class FilterSlot extends Slot {
 		FilterSlot(Container container, int index, int x, int y) {
-			super(container, index, x, y, Slot.Section.CONTAINER);
+			super(container, index, x, y);
 		}
 
 		@Override

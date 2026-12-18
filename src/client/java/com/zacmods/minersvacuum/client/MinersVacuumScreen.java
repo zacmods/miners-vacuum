@@ -1,8 +1,8 @@
 package com.zacmods.minersvacuum.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,20 +35,20 @@ public class MinersVacuumScreen extends AbstractContainerScreen<MinersVacuumMenu
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics) {
-		super.extractBackground(graphics);
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		super.extractBackground(graphics, mouseX, mouseY, delta);
 
 		int x = this.leftPos;
 		int y = this.topPos;
 
 		// Title bar and the three storage rows.
-		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y, 0, 0, WIDTH, TOP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_TEXTURE, x, y, 0, 0, WIDTH, TOP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 		// Plain strip for the "Filter" label (borrowed from the blank area above the inventory).
-		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y + GAP_Y, 0, 126, WIDTH, GAP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_TEXTURE, x, y + GAP_Y, 0, 126, WIDTH, GAP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 		// One more row of slots for the filter.
-		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y + FILTER_ROW_Y, 0, 17, WIDTH, 18, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_TEXTURE, x, y + FILTER_ROW_Y, 0, 17, WIDTH, 18, TEXTURE_SIZE, TEXTURE_SIZE);
 		// Player inventory and hotbar.
-		graphics.blit(GuiPipeline.TEXTURED, CHEST_TEXTURE, x, y + BOTTOM_Y, 0, 126, WIDTH, 96, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_TEXTURE, x, y + BOTTOM_Y, 0, 126, WIDTH, 96, TEXTURE_SIZE, TEXTURE_SIZE);
 
 		// Tint the filter slots so they read as different from storage.
 		for (int col = 0; col < 9; col++) {
@@ -59,8 +59,8 @@ public class MinersVacuumScreen extends AbstractContainerScreen<MinersVacuumMenu
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor graphics) {
-		super.extractLabels(graphics);
+	protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		super.extractLabels(graphics, mouseX, mouseY);
 		graphics.text(this.font, FILTER_LABEL, this.titleLabelX, GAP_Y + 2, LABEL_COLOR, false);
 	}
 }

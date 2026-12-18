@@ -2,6 +2,8 @@ package com.zacmods.minersvacuum;
 
 import org.jspecify.annotations.Nullable;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
@@ -18,8 +20,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class MinersVacuumBlock extends BaseEntityBlock {
+	public static final MapCodec<MinersVacuumBlock> CODEC = simpleCodec(MinersVacuumBlock::new);
+
 	public MinersVacuumBlock(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	protected MapCodec<? extends BaseEntityBlock> codec() {
+		return CODEC;
 	}
 
 	@Override
