@@ -29,23 +29,33 @@ goes private.
 Recommended: add 2–3 in-game screenshots to the Images tab, for example the box collecting drops
 in a mine, and the box's screen with a filter set.
 
-## 3. Upload the file
+## 3. Upload the files
 
-1. Get the jar from the latest green **build** run on the GitHub Actions tab, under
-   **Artifacts › miners-vacuum**. Unzip it and use `miners-vacuum-1.0.0+26.4.jar`,
-   not the `-sources` jar.
-2. Fill in the file form:
+There is one jar per Minecraft version. Upload each one as a separate file on the same project.
+
+1. For each branch, open the Actions tab, filter by the branch, open its latest green **build**
+   run and download **Artifacts › miners-vacuum**. Unzip it and use the jar without `-sources`.
+2. Upload each jar with these settings:
+
+| Jar | Display name | Game versions to tick |
+|---|---|---|
+| `miners-vacuum-1.0.0+26.4.jar` (`main`) | Miner's Vacuum 1.0.0 (26.4) | 26.4, 26.4.1 |
+| `miners-vacuum-1.0.0+26.3.jar` (`26.3`) | Miner's Vacuum 1.0.0 (26.3) | 26.3 |
+| `miners-vacuum-1.0.0+26.2.jar` (`26.2`) | Miner's Vacuum 1.0.0 (26.2) | 26.2 |
+| `miners-vacuum-1.0.0+26.1.jar` (`26.1`) | Miner's Vacuum 1.0.0 (26.1) | 26.1, 26.1.1, 26.1.2 |
+
+Same for all of them:
 
 | Field | Value |
 |---|---|
-| Display name | Miner's Vacuum 1.0.0 |
 | Release type | Release |
-| Game version | 26.4 |
 | Mod loader | Fabric |
 | Java version | Java 25 |
 | Environment | Client and Server |
 | Changelog | The 1.0.0 section of `CHANGELOG.md` |
 | Related projects | Fabric API: **Required dependency** |
+
+Upload the 26.4 jar first so CurseForge shows it as the newest file.
 
 ## If this repo is private
 
@@ -67,4 +77,5 @@ changes requested, the message says exactly what to fix.
 
 1. Bump `version` in `gradle.properties` (for example `1.0.1+26.4`).
 2. Add a section to `CHANGELOG.md`.
-3. Push, download the jar from the Actions run, and upload it as a new file.
+3. Push, merge `main` into each version branch (see the README), then download and upload each
+   jar as above.
