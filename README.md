@@ -30,6 +30,29 @@ creative tab.
 - Like shulker boxes, Miner's Vacuums don't stack, can't go inside a shulker box, bundle or another
   Miner's Vacuum, and won't pick up shulker boxes or other Miner's Vacuums.
 
+## Versions
+Each Minecraft version has its own branch:
+
+| Branch | Minecraft | Fabric API | Jar |
+|---|---|---|---|
+| `main` | 26.4, 26.4.1 | 0.169.3+26.4 or newer | `miners-vacuum-1.0.0+26.4.jar` |
+| `26.3` | 26.3 | 0.170.0+26.3 or newer | `miners-vacuum-1.0.0+26.3.jar` |
+| `26.2` | 26.2 | 0.161.2+26.2 or newer | `miners-vacuum-1.0.0+26.2.jar` |
+| `26.1` | 26.1, 26.1.1, 26.1.2 | 0.155.5+26.1.2 or newer | `miners-vacuum-1.0.0+26.1.jar` |
+
+Every branch builds on GitHub Actions; pick the branch from the Actions page's branch filter to
+find its jar.
+
+**Making a fix for every version:** make the change on `main`, then merge `main` into each version
+branch (`git checkout 26.3 && git merge main`, and so on). The version branches differ from `main`
+in only a few places (the screen code, the screen registration, inventory slots, the loot table
+format and, for 26.1 and 26.2, the block codec), so merges are normally clean. If a merge conflicts,
+it's almost always in one of those spots: keep the branch's version of that code and apply the fix
+on top. Build and test each branch before uploading.
+
+**When a new Minecraft version comes out:** create a branch for the outgoing version from `main`
+(for example `26.4`), then update `main` to the new version.
+
 ## Building
 Requires JDK 25.
 
