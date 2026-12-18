@@ -5,16 +5,18 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:copy_components",
-            "include": [
-              "minecraft:custom_name",
-              "minecraft:container",
-              "minecraft:lock",
-              "minersvacuum:filter"
-            ],
-            "source": "block_entity"
-          },
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "minecraft:custom_name",
+                "minecraft:container",
+                "minecraft:lock",
+                "minersvacuum:filter"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "minersvacuum:miners_vacuum"
         }
       ],
