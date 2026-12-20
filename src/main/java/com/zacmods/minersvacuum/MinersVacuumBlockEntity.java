@@ -59,7 +59,7 @@ public class MinersVacuumBlockEntity extends RandomizableContainerBlockEntity {
 	private int soundCooldown = 0;
 
 	public MinersVacuumBlockEntity(BlockPos pos, BlockState state) {
-		super(ModContent.MINERS_VACUUM_BLOCK_ENTITY, pos, state);
+		super(ModContent.MINERS_VACUUM_BLOCK_ENTITY.get(), pos, state);
 	}
 
 	public Container getFilter() {
@@ -230,7 +230,7 @@ public class MinersVacuumBlockEntity extends RandomizableContainerBlockEntity {
 	protected void applyImplicitComponents(DataComponentGetter components) {
 		super.applyImplicitComponents(components);
 		filter.getItems().clear();
-		components.getOrDefault(ModContent.FILTER_COMPONENT, ItemContainerContents.EMPTY).copyInto(filter.getItems());
+		components.getOrDefault(ModContent.FILTER_COMPONENT.get(), ItemContainerContents.EMPTY).copyInto(filter.getItems());
 	}
 
 	/** Writes storage (via super) and the filter row onto the dropped item. */
@@ -239,7 +239,7 @@ public class MinersVacuumBlockEntity extends RandomizableContainerBlockEntity {
 		super.collectImplicitComponents(components);
 
 		if (!filter.isEmpty()) {
-			components.set(ModContent.FILTER_COMPONENT, ItemContainerContents.fromItems(filter.getItems()));
+			components.set(ModContent.FILTER_COMPONENT.get(), ItemContainerContents.fromItems(filter.getItems()));
 		}
 	}
 

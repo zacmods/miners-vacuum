@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "minersvacuum_test:filter_only_takes_matches",
+  "environment": "minersvacuum_test:filter_only_takes_matches",
+  "structure": "minecraft:empty",
+  "max_ticks": 20000,
+  "setup_ticks": 5
+}
