@@ -38,7 +38,10 @@ jobs:
       - name: in-game tests (newest NeoForge)
         run: |
           latest=$(grep '^neo_version_latest=' gradle.properties | cut -d= -f2)
+          find build/classes/java/main -name '*.class' | sort | xargs sha256sum > "$RUNNER_TEMP/oldest.txt"
           for i in 1 2 3; do ./gradlew runGameTestServer -Pneo_version=$latest || exit 1; done
+          # The code must compile to exactly the same thing on both, so one jar works on all of them.
+          sha256sum -c "$RUNNER_TEMP/oldest.txt" && echo "SAME JAR WORKS ON BOTH"
 
   # Opens the box's screen in a real game window and takes a picture of it.
   screen:
