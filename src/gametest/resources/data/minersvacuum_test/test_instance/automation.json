@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "minersvacuum_test:automation",
+  "environment": "minersvacuum_test:automation",
+  "structure": "minecraft:empty",
+  "max_ticks": 200,
+  "setup_ticks": 5
+}

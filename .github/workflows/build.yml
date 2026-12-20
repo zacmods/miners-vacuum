@@ -1,7 +1,4 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
+# Builds the NeoForge jar and plays through the in-game tests for every push and pull request.
 
 name: build
 on: [pull_request, push]
@@ -9,6 +6,7 @@ on: [pull_request, push]
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -23,8 +21,18 @@ jobs:
         run: chmod +x ./gradlew
       - name: build
         run: ./gradlew build
+      - name: list jar contents
+        run: |
+          jar=$(ls build/libs/*.jar | grep -v sources)
+          sha256sum "$jar"
+          unzip -l "$jar"
+          unzip -p "$jar" META-INF/neoforge.mods.toml
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: miners-vacuum
+          name: miners-vacuum-neoforge
           path: build/libs/
+      - name: in-game tests (oldest supported NeoForge)
+        run: ./gradlew runGameTestServer
+      - name: in-game tests (newest NeoForge)
+        run: ./gradlew runGameTestServer -Pneo_version=$(grep '^neo_version_latest=' gradle.properties | cut -d= -f2)

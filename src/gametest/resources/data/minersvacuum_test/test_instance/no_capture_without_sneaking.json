@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "minersvacuum_test:no_capture_without_sneaking",
+  "environment": "minersvacuum_test:no_capture_without_sneaking",
+  "structure": "minecraft:empty",
+  "max_ticks": 200,
+  "setup_ticks": 5
+}

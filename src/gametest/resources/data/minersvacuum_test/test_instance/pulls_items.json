@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "minersvacuum_test:pulls_items",
+  "environment": "minersvacuum_test:pulls_items",
+  "structure": "minecraft:empty",
+  "max_ticks": 200,
+  "setup_ticks": 5
+}
