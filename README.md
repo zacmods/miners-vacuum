@@ -1,4 +1,4 @@
-# Miner's Vacuum (Fabric, Minecraft Java 26.4)
+# Miner's Vacuum (NeoForge, Minecraft Java 26.3)
 
 ![Miner's Vacuum](curseforge/banner.png)
 
@@ -54,14 +54,23 @@ on top. Build and test each branch before uploading.
 (for example `26.4`), then update `main` to the new version.
 
 ## Building
+This is a **NeoForge** branch. The branches in the table above are the Fabric versions; each has a
+NeoForge twin with `neoforge-` in front of its name. `curseforge/NEOFORGE.md` lists the NeoForge jars.
+
 Requires JDK 25.
 
     ./gradlew build
 
-The mod jar ends up in `build/libs/miners-vacuum-1.0.0+26.4.jar`. Put it in your `mods` folder along with
-Fabric API 0.169.3+26.4 (or newer) and Fabric Loader 0.20.1+.
+The mod jar ends up in `build/libs/` and starts with `miners-vacuum-neoforge-`. Put it in your `mods`
+folder. Nothing else is needed besides NeoForge.
 
-`./gradlew runClient` launches a test game with the mod loaded.
+- `./gradlew runClient` launches a test game with the mod loaded.
+- `./gradlew runGameTestServer` plays through the mod's features automatically (`src/gametest`).
+- `./gradlew runScreenCheck` opens the box's screen in a real game window.
+
+GitHub runs all of these on every push. To bring a fix over from Fabric, merge the matching Fabric
+branch (`main` into `neoforge-26.4`, `26.3` into `neoforge-26.3`, and so on). If `fabric.mod.json`
+conflicts, keep it deleted.
 
 ## Design options
 `design-options/` has the texture sets that were considered and their preview sheets. The
