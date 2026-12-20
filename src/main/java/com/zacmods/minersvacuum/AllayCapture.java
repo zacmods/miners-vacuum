@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * How you get a Miner's Vacuum: sneak and right-click an allay while holding a chest.
@@ -26,7 +25,7 @@ public final class AllayCapture {
 	private AllayCapture() {
 	}
 
-	public static InteractionResult onUseEntity(Player player, Level level, InteractionHand hand, Entity entity, EntityHitResult hitResult) {
+	public static InteractionResult onUseEntity(Player player, Level level, InteractionHand hand, Entity entity) {
 		if (!(entity instanceof Allay allay) || !player.isShiftKeyDown()) {
 			return InteractionResult.PASS;
 		}
@@ -58,7 +57,7 @@ public final class AllayCapture {
 			held.shrink(1);
 		}
 
-		ItemStack box = new ItemStack(ModContent.MINERS_VACUUM_ITEM);
+		ItemStack box = new ItemStack(ModContent.MINERS_VACUUM_ITEM.get());
 
 		if (!player.getInventory().add(box)) {
 			Containers.dropItemStack(level, player.getX(), player.getY(), player.getZ(), box);

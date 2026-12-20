@@ -1,0 +1,27 @@
+license="MIT"
+issueTrackerURL="https://github.com/zacmods/miners-vacuum/issues"
+
+[[mods]]
+modId="minersvacuum"
+version="${version}"
+displayName="Miner's Vacuum"
+authors="ZacMods"
+displayURL="https://github.com/zacmods/miners-vacuum"
+iconFile="assets/minersvacuum/icon.png"
+description='''
+A chest with an allay inside. Set it down and it pulls in loose items within 16 blocks. Use its filter row to collect only the items you want. Picks up with its contents inside, like a shulker box.
+'''
+
+[[dependencies.minersvacuum]]
+modId="neoforge"
+type="required"
+versionRange="${neo_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.minersvacuum]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

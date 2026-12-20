@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "minersvacuum_test:creative_break_keeps_contents",
+  "environment": "minersvacuum_test:creative_break_keeps_contents",
+  "structure": "minecraft:empty",
+  "max_ticks": 20000,
+  "setup_ticks": 5
+}

@@ -47,7 +47,7 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 
 	// Server-side constructor.
 	public MinersVacuumMenu(int containerId, Inventory inventory, Container storage, Container filter) {
-		super(ModContent.MINERS_VACUUM_MENU, containerId);
+		super(ModContent.MINERS_VACUUM_MENU.get(), containerId);
 		checkContainerSize(storage, MinersVacuumBlockEntity.STORAGE_SIZE);
 		checkContainerSize(filter, MinersVacuumBlockEntity.FILTER_SIZE);
 		this.storage = storage;

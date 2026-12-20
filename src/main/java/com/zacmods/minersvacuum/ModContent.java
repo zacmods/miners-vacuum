@@ -1,20 +1,20 @@
 package com.zacmods.minersvacuum;
 
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Everything the mod registers: the block, its item, its block entity type and its menu type.
@@ -23,36 +23,43 @@ public final class ModContent {
 	private ModContent() {
 	}
 
-	public static final ResourceKey<Block> MINERS_VACUUM_BLOCK_KEY = ResourceKey.create(Registries.BLOCK, MinersVacuum.id("miners_vacuum"));
-	public static final ResourceKey<Item> MINERS_VACUUM_ITEM_KEY = ResourceKey.create(Registries.ITEM, MinersVacuum.id("miners_vacuum"));
+	private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MinersVacuum.MOD_ID);
+	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MinersVacuum.MOD_ID);
+	private static final DeferredRegister.DataComponents COMPONENTS =
+			DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MinersVacuum.MOD_ID);
+	private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+			DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MinersVacuum.MOD_ID);
+	private static final DeferredRegister<MenuType<?>> MENUS =
+			DeferredRegister.create(Registries.MENU, MinersVacuum.MOD_ID);
 
 	// Copies the chest's strength, map colour, sounds and flammability.
-	public static final Block MINERS_VACUUM = new MinersVacuumBlock(
-			BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST).setId(MINERS_VACUUM_BLOCK_KEY));
+	public static final DeferredBlock<MinersVacuumBlock> MINERS_VACUUM = BLOCKS.registerBlock(
+			"miners_vacuum", MinersVacuumBlock::new, () -> BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST));
 
 	// Stacks to 1 and can't be put inside container items, like a shulker box.
-	public static final Item MINERS_VACUUM_ITEM = new MinersVacuumItem(
-			MINERS_VACUUM,
-			new Item.Properties().stacksTo(1).useBlockDescriptionPrefix().setId(MINERS_VACUUM_ITEM_KEY));
+	public static final DeferredItem<MinersVacuumItem> MINERS_VACUUM_ITEM = ITEMS.registerItem(
+			"miners_vacuum",
+			properties -> new MinersVacuumItem(MINERS_VACUUM.get(), properties),
+			() -> new Item.Properties().stacksTo(1).useBlockDescriptionPrefix());
 
 	/** The filter row, stored on the item when a box is picked up. */
-	public static final DataComponentType<ItemContainerContents> FILTER_COMPONENT =
-			DataComponentType.<ItemContainerContents>builder()
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> FILTER_COMPONENT =
+			COMPONENTS.registerComponentType("filter", builder -> builder
 					.persistent(ItemContainerContents.CODEC)
-					.networkSynchronized(ItemContainerContents.STREAM_CODEC)
-					.build();
+					.networkSynchronized(ItemContainerContents.STREAM_CODEC));
 
-	public static final BlockEntityType<MinersVacuumBlockEntity> MINERS_VACUUM_BLOCK_ENTITY =
-			FabricBlockEntityTypeBuilder.create(MinersVacuumBlockEntity::new, MINERS_VACUUM).build();
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MinersVacuumBlockEntity>> MINERS_VACUUM_BLOCK_ENTITY =
+			BLOCK_ENTITIES.register("miners_vacuum",
+					() -> new BlockEntityType<>(MinersVacuumBlockEntity::new, MINERS_VACUUM.get()));
 
-	public static final MenuType<MinersVacuumMenu> MINERS_VACUUM_MENU =
-			new MenuType<>(MinersVacuumMenu::new, FeatureFlags.VANILLA_SET);
+	public static final DeferredHolder<MenuType<?>, MenuType<MinersVacuumMenu>> MINERS_VACUUM_MENU =
+			MENUS.register("miners_vacuum", () -> new MenuType<>(MinersVacuumMenu::new, FeatureFlags.VANILLA_SET));
 
-	public static void register() {
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, MinersVacuum.id("filter"), FILTER_COMPONENT);
-		Registry.register(BuiltInRegistries.BLOCK, MINERS_VACUUM_BLOCK_KEY, MINERS_VACUUM);
-		Registry.register(BuiltInRegistries.ITEM, MINERS_VACUUM_ITEM_KEY, MINERS_VACUUM_ITEM);
-		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, MinersVacuum.id("miners_vacuum"), MINERS_VACUUM_BLOCK_ENTITY);
-		Registry.register(BuiltInRegistries.MENU, MinersVacuum.id("miners_vacuum"), MINERS_VACUUM_MENU);
+	public static void register(IEventBus modBus) {
+		COMPONENTS.register(modBus);
+		BLOCKS.register(modBus);
+		ITEMS.register(modBus);
+		BLOCK_ENTITIES.register(modBus);
+		MENUS.register(modBus);
 	}
 }

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "minersvacuum_test:keeps_contents_when_broken",
+  "environment": "minersvacuum_test:keeps_contents_when_broken",
+  "structure": "minecraft:empty",
+  "max_ticks": 20000,
+  "setup_ticks": 5
+}

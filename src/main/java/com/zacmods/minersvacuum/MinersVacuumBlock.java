@@ -30,7 +30,7 @@ public class MinersVacuumBlock extends BaseEntityBlock {
 	@Nullable
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level.isClientSide() ? null : createTickerHelper(type, ModContent.MINERS_VACUUM_BLOCK_ENTITY, MinersVacuumBlockEntity::serverTick);
+		return level.isClientSide() ? null : createTickerHelper(type, ModContent.MINERS_VACUUM_BLOCK_ENTITY.get(), MinersVacuumBlockEntity::serverTick);
 	}
 
 	@Override
