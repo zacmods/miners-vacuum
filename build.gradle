@@ -56,6 +56,15 @@ neoForge {
 			systemProperty 'neoforge.enabledGameTestNamespaces', 'minersvacuum_test'
 			loadedMods = [mods.minersvacuum, mods.minersvacuum_test]
 		}
+
+		// Opens the box's screen in a real game window: ./gradlew runScreenCheck
+		screenCheck {
+			client()
+			sourceSet = sourceSets.gametest
+			gameDirectory = file('run/screen-check')
+			systemProperty 'minersvacuum.screencheck', 'true'
+			loadedMods = [mods.minersvacuum, mods.minersvacuum_test]
+		}
 	}
 }
 
