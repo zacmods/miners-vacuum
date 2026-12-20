@@ -55,18 +55,21 @@ jobs:
       - name: install a virtual screen
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers > /dev/null
+          sudo apt-get install -y -qq xvfb imagemagick mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libvulkan1 mesa-vulkan-drivers vulkan-tools > /dev/null
       - name: open the screen in game
         run: |
           chmod +x ./gradlew
           mkdir -p run/screen-check
           printf 'onboardAccessibility:false\ntutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\npauseOnLostFocus:false\n' > run/screen-check/options.txt
-          Xvfb :99 -screen 0 1280x720x24 > /dev/null 2>&1 &
-          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x720x24 -ac +extension GLX +extension RANDR +render -noreset > xvfb.log 2>&1 &
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1
+          sleep 3
+          glxinfo -B || cat xvfb.log
+          vulkaninfo --summary 2>&1 | tail -20 || true
           ./gradlew runScreenCheck > game.log 2>&1 &
           for i in $(seq 120); do
             grep -q 'SCREEN CHECK OK' game.log && break
-            grep -q '^BUILD ' game.log && break
+            grep -qE '^BUILD |No supported graphics|Failed to create backend OpenGL' game.log && break
             sleep 5
           done
           import -window root screen.png || true
