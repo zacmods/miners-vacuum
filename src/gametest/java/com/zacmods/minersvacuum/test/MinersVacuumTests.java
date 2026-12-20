@@ -2,6 +2,9 @@ package com.zacmods.minersvacuum.test;
 
 import java.util.function.Consumer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -45,11 +48,16 @@ import com.zacmods.minersvacuum.ModContent;
  * Plays through everything the mod promises in a real (screenless) game. Run with
  * {@code ./gradlew runGameTestServer}. Each test has its own environment file so they run one at a
  * time: the box reaches 16 blocks and would otherwise grab items from its neighbours.
+ *
+ * <p>The test server runs as fast as it can, so many ticks can pass before the area around a test has
+ * finished loading. Tests therefore wait for something to happen instead of for a fixed time.
  */
 @Mod("minersvacuum_test")
 public class MinersVacuumTests {
 	/** High enough above the ground that nothing from the test setup is in the way. */
 	private static final BlockPos BOX = new BlockPos(0, 10, 0);
+
+	private static final Logger LOGGER = LoggerFactory.getLogger("minersvacuum_test");
 
 	private static final DeferredRegister<Consumer<GameTestHelper>> TESTS =
 			DeferredRegister.create(Registries.TEST_FUNCTION, "minersvacuum_test");
@@ -106,17 +114,22 @@ public class MinersVacuumTests {
 
 	private static void pullsItems(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
-		drop(helper, new ItemStack(Items.DIAMOND, 40), 6, 0, 0);
-		drop(helper, new ItemStack(Items.DIAMOND, 40), -6, 2, 3);
-		drop(helper, new ItemStack(Items.SHULKER_BOX), 3, 0, 0);
+		ItemEntity first = drop(helper, new ItemStack(Items.DIAMOND, 40), 6, 0, 0);
+		ItemEntity second = drop(helper, new ItemStack(Items.DIAMOND, 40), -6, 2, 3);
+		ItemEntity shulker = drop(helper, new ItemStack(Items.SHULKER_BOX), 3, 0, 0);
 
-		helper.runAfterDelay(100, () -> {
-			check(helper, count(box, Items.DIAMOND) == 80, "all 80 diamonds should be stored, found " + count(box, Items.DIAMOND));
-			check(helper, box.getItem(0).getCount() == 64, "stacks should be topped up first");
-			check(helper, loose(helper, Items.DIAMOND) == 0, "no diamonds should be left (no duplicates)");
-			check(helper, count(box, Items.SHULKER_BOX) == 0, "shulker boxes should be refused");
-			finish(helper);
-		});
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, count(box, Items.DIAMOND) == 80 && shulker.tickCount > 60,
+						"all 80 diamonds should be stored, found " + count(box, Items.DIAMOND)
+								+ " (items have lived " + first.tickCount + ", " + second.tickCount + " and " + shulker.tickCount + " ticks)"))
+				.thenExecute(() -> {
+					check(helper, box.getItem(0).getCount() == 64, "stacks should be topped up first");
+					check(helper, loose(helper, Items.DIAMOND) == 0, "no diamonds should be left (no duplicates)");
+					check(helper, count(box, Items.SHULKER_BOX) == 0 && loose(helper, Items.SHULKER_BOX) == 1, "shulker boxes should be refused");
+					// Proves the box waited for the area to load instead of the test giving up early.
+					LOGGER.info("pulls_items: items lived {} and {} ticks, test took {} ticks", first.tickCount, second.tickCount, helper.getTick());
+					finish(helper);
+				});
 	}
 
 	private static void blockedByWalls(GameTestHelper helper) {
@@ -127,46 +140,50 @@ public class MinersVacuumTests {
 			helper.setBlock(cell.relative(side), Blocks.STONE);
 		}
 
-		drop(helper, new ItemStack(Items.DIAMOND), 5, 0, 0);
+		ItemEntity walled = drop(helper, new ItemStack(Items.DIAMOND), 5, 0, 0);
+		drop(helper, new ItemStack(Items.DIRT), -5, 0, 0);
 
-		helper.runAfterDelay(60, () -> {
-			check(helper, box.isEmpty(), "an item behind a wall should not be collected");
-			check(helper, loose(helper, Items.DIAMOND) == 1, "the item should still be there");
+		// The dirt in the open shows the box is working while the diamond stays put.
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, count(box, Items.DIRT) == 1 && walled.tickCount > 60, "the item in the open should be collected"))
+				.thenExecute(() -> {
+					check(helper, count(box, Items.DIAMOND) == 0 && loose(helper, Items.DIAMOND) == 1, "an item behind a wall should be left alone");
 
-			for (Direction side : Direction.values()) {
-				helper.setBlock(cell.relative(side), Blocks.AIR);
-			}
+					for (Direction side : Direction.values()) {
+						helper.setBlock(cell.relative(side), Blocks.AIR);
+					}
 
-			finish(helper);
-		});
+					finish(helper);
+				});
 	}
 
 	private static void filterOnlyTakesMatches(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 		box.getFilter().setItem(4, new ItemStack(Items.DIAMOND));
 		drop(helper, new ItemStack(Items.DIAMOND, 3), 4, 0, 0);
-		drop(helper, new ItemStack(Items.DIRT, 3), -4, 0, 0);
+		ItemEntity dirt = drop(helper, new ItemStack(Items.DIRT, 3), -4, 0, 0);
 
-		helper.runAfterDelay(60, () -> {
-			check(helper, count(box, Items.DIAMOND) == 3, "the filtered item should be collected");
-			check(helper, count(box, Items.DIRT) == 0 && loose(helper, Items.DIRT) == 3, "other items should be left alone");
-			finish(helper);
-		});
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, count(box, Items.DIAMOND) == 3 && dirt.tickCount > 60, "the filtered item should be collected"))
+				.thenExecute(() -> {
+					check(helper, count(box, Items.DIRT) == 0 && loose(helper, Items.DIRT) == 3, "other items should be left alone");
+					finish(helper);
+				});
 	}
 
 	private static void redstonePauses(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 		helper.setBlock(BOX.below(), Blocks.REDSTONE_BLOCK);
-		drop(helper, new ItemStack(Items.DIAMOND), 4, 0, 0);
+		ItemEntity diamond = drop(helper, new ItemStack(Items.DIAMOND), 4, 0, 0);
 
-		helper.runAfterDelay(40, () -> {
-			check(helper, box.isEmpty(), "a powered box should not collect");
-			helper.setBlock(BOX.below(), Blocks.AIR);
-		});
-		helper.runAfterDelay(100, () -> {
-			check(helper, count(box, Items.DIAMOND) == 1, "the box should start again without power");
-			finish(helper);
-		});
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, diamond.tickCount > 60, "the area should load"))
+				.thenExecute(() -> {
+					check(helper, box.isEmpty(), "a powered box should not collect");
+					helper.setBlock(BOX.below(), Blocks.AIR);
+				})
+				.thenWaitUntil(() -> check(helper, count(box, Items.DIAMOND) == 1, "the box should start again without power"))
+				.thenExecute(() -> finish(helper));
 	}
 
 	private static void keepsContentsWhenBroken(GameTestHelper helper) {
@@ -239,11 +256,12 @@ public class MinersVacuumTests {
 
 		// A vanilla hopper underneath pulls them out again.
 		helper.setBlock(BOX.below(), Blocks.HOPPER);
-		helper.runAfterDelay(100, () -> {
-			check(helper, box.isEmpty(), "a hopper should empty the box");
-			helper.setBlock(BOX.below(), Blocks.AIR);
-			finish(helper);
-		});
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, box.isEmpty(), "a hopper should empty the box"))
+				.thenExecute(() -> {
+					helper.setBlock(BOX.below(), Blocks.AIR);
+					finish(helper);
+				});
 	}
 
 	// ---------------------------------------------------------------- helpers
@@ -294,11 +312,12 @@ public class MinersVacuumTests {
 		return (LivingEntity) entity;
 	}
 
-	private static void drop(GameTestHelper helper, ItemStack stack, int dx, int dy, int dz) {
+	private static ItemEntity drop(GameTestHelper helper, ItemStack stack, int dx, int dy, int dz) {
 		Vec3 at = Vec3.atCenterOf(helper.absolutePos(BOX.offset(dx, dy, dz)));
 		ItemEntity item = new ItemEntity(helper.getLevel(), at.x, at.y, at.z, stack, 0.0, 0.0, 0.0);
 		item.setNoGravity(true);
 		helper.getLevel().addFreshEntity(item);
+		return item;
 	}
 
 	private static AABB area(GameTestHelper helper) {

@@ -3,6 +3,6 @@
   "function": "minersvacuum_test:redstone_pauses",
   "environment": "minersvacuum_test:redstone_pauses",
   "structure": "minecraft:empty",
-  "max_ticks": 200,
+  "max_ticks": 20000,
   "setup_ticks": 5
 }
