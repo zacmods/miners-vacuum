@@ -32,7 +32,10 @@ jobs:
         with:
           name: miners-vacuum-neoforge
           path: build/libs/
+      # Each run lands in a random place in the world, so a few runs catch more.
       - name: in-game tests (oldest supported NeoForge)
-        run: ./gradlew runGameTestServer
+        run: for i in 1 2 3; do ./gradlew runGameTestServer || exit 1; done
       - name: in-game tests (newest NeoForge)
-        run: ./gradlew runGameTestServer -Pneo_version=$(grep '^neo_version_latest=' gradle.properties | cut -d= -f2)
+        run: |
+          latest=$(grep '^neo_version_latest=' gradle.properties | cut -d= -f2)
+          for i in 1 2 3; do ./gradlew runGameTestServer -Pneo_version=$latest || exit 1; done

@@ -50,7 +50,7 @@ import com.zacmods.minersvacuum.ModContent;
  * time: the box reaches 16 blocks and would otherwise grab items from its neighbours.
  *
  * <p>The test server runs as fast as it can, so many ticks can pass before the area around a test has
- * finished loading. Tests therefore wait for something to happen instead of for a fixed time.
+ * finished loading (see {@link #loadArea}). Tests therefore wait for something to happen instead of for a fixed time.
  */
 @Mod("minersvacuum_test")
 public class MinersVacuumTests {
@@ -126,7 +126,6 @@ public class MinersVacuumTests {
 					check(helper, box.getItem(0).getCount() == 64, "stacks should be topped up first");
 					check(helper, loose(helper, Items.DIAMOND) == 0, "no diamonds should be left (no duplicates)");
 					check(helper, count(box, Items.SHULKER_BOX) == 0 && loose(helper, Items.SHULKER_BOX) == 1, "shulker boxes should be refused");
-					// Proves the box waited for the area to load instead of the test giving up early.
 					LOGGER.info("pulls_items: items lived {} and {} ticks, test took {} ticks", first.tickCount, second.tickCount, helper.getTick());
 					finish(helper);
 				});
@@ -288,6 +287,7 @@ public class MinersVacuumTests {
 
 	private static MinersVacuumBlockEntity placeBox(GameTestHelper helper, ItemStack stack) {
 		BlockPos pos = helper.absolutePos(BOX);
+		loadArea(helper, pos);
 		Player player = player(helper, GameType.SURVIVAL);
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
 		((BlockItem) stack.getItem()).place(new BlockPlaceContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
@@ -298,6 +298,21 @@ public class MinersVacuumTests {
 		}
 
 		throw new IllegalStateException("the box was not placed");
+	}
+
+	/**
+	 * The test server only keeps the test's own chunk running. Tests land in random places, so items a
+	 * few blocks away could be frozen in the next chunk. This keeps the neighbouring chunks running too.
+	 */
+	private static void loadArea(GameTestHelper helper, BlockPos pos) {
+		int chunkX = pos.getX() >> 4;
+		int chunkZ = pos.getZ() >> 4;
+
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				helper.getLevel().setChunkForced(chunkX + dx, chunkZ + dz, true);
+			}
+		}
 	}
 
 	private static Player player(GameTestHelper helper, GameType mode) {
