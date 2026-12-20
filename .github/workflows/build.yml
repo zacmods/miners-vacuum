@@ -39,3 +39,46 @@ jobs:
         run: |
           latest=$(grep '^neo_version_latest=' gradle.properties | cut -d= -f2)
           for i in 1 2 3; do ./gradlew runGameTestServer -Pneo_version=$latest || exit 1; done
+
+  # Opens the box's screen in a real game window and takes a picture of it.
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: install a virtual screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb imagemagick mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+      - name: open the screen in game
+        run: |
+          chmod +x ./gradlew
+          mkdir -p run/screen-check
+          printf 'onboardAccessibility:false\ntutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\npauseOnLostFocus:false\n' > run/screen-check/options.txt
+          Xvfb :99 -screen 0 1280x720x24+32 -ac +extension GLX +extension RANDR +render -noreset > xvfb.log 2>&1 &
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1
+          sleep 3
+          glxinfo -B | grep 'OpenGL renderer' || cat xvfb.log
+          ./gradlew runScreenCheck > game.log 2>&1 &
+          for i in $(seq 120); do
+            grep -qE 'SCREEN CHECK OK|^BUILD |Failed to create backend OpenGL' game.log && break
+            sleep 5
+          done
+          import -window root screen.png || true
+          grep -E 'minersvacuum_test|/ERROR|/FATAL|Exception|^BUILD' game.log | head -60
+          convert screen.png -quality 70 screen.jpg || true
+          # The picture as text, for reading straight from the log.
+          echo "PICTURE $(base64 -w0 screen.jpg)"
+          grep -q 'SCREEN CHECK OK' game.log
+      - name: capture picture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-picture
+          path: screen.png
