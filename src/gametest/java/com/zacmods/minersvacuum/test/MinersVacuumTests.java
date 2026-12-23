@@ -33,12 +33,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.registries.DeferredRegister;
 
 import com.zacmods.minersvacuum.MinersVacuumBlockEntity;
 import com.zacmods.minersvacuum.MinersVacuumMenu;
@@ -46,7 +46,7 @@ import com.zacmods.minersvacuum.ModContent;
 
 /**
  * Plays through everything the mod promises in a real (screenless) game. Run with
- * {@code ./gradlew runGameTestServer}. Each test has its own environment file so they run one at a
+ * {@code ./gradlew runGameTestServer -Ptests}. Each test has its own environment file so they run one at a
  * time: the box reaches 16 blocks and would otherwise grab items from its neighbours.
  *
  * <p>The test server runs as fast as it can, so many ticks can pass before the area around a test has
@@ -62,7 +62,7 @@ public class MinersVacuumTests {
 	private static final DeferredRegister<Consumer<GameTestHelper>> TESTS =
 			DeferredRegister.create(Registries.TEST_FUNCTION, "minersvacuum_test");
 
-	public MinersVacuumTests(IEventBus modBus) {
+	public MinersVacuumTests(FMLJavaModLoadingContext context) {
 		add("capture_allay", MinersVacuumTests::captureAllay);
 		add("no_capture_without_sneaking", MinersVacuumTests::noCaptureWithoutSneaking);
 		add("pulls_items", MinersVacuumTests::pullsItems);
@@ -73,7 +73,11 @@ public class MinersVacuumTests {
 		add("creative_break_keeps_contents", MinersVacuumTests::creativeBreakKeepsContents);
 		add("menu_clicks", MinersVacuumTests::menuClicks);
 		add("automation", MinersVacuumTests::automation);
-		TESTS.register(modBus);
+		TESTS.register(context.getModBusGroup());
+
+		if (FMLEnvironment.dist.isClient()) {
+			new ScreenCheck();
+		}
 	}
 
 	private static void add(String name, Consumer<GameTestHelper> test) {
@@ -241,15 +245,11 @@ public class MinersVacuumTests {
 
 	private static void automation(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
-		var storage = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(BOX), Direction.UP);
+		IItemHandler storage = box.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElse(null);
 
-		check(helper, storage != null && storage.size() == MinersVacuumBlockEntity.STORAGE_SIZE, "pipes should see the 27 storage slots");
-
-		try (Transaction transaction = Transaction.openRoot()) {
-			check(helper, storage.insert(0, ItemResource.of(Items.DIAMOND), 7, transaction) == 7, "pipes should be able to insert");
-			check(helper, storage.insert(1, ItemResource.of(Items.SHULKER_BOX), 1, transaction) == 0, "pipes should not insert shulker boxes");
-			transaction.commit();
-		}
+		check(helper, storage != null && storage.getSlots() == MinersVacuumBlockEntity.STORAGE_SIZE, "pipes should see the 27 storage slots");
+		check(helper, storage.insertItem(0, new ItemStack(Items.DIAMOND, 7), false).isEmpty(), "pipes should be able to insert");
+		check(helper, storage.insertItem(1, new ItemStack(Items.SHULKER_BOX), false).getCount() == 1, "pipes should not insert shulker boxes");
 
 		check(helper, count(box, Items.DIAMOND) == 7, "the inserted items should be stored");
 
