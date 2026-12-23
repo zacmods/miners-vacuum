@@ -7,14 +7,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.CreativeModeTabs;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+
+import com.zacmods.minersvacuum.client.MinersVacuumClient;
 
 @Mod(MinersVacuum.MOD_ID)
 public class MinersVacuum {
@@ -25,14 +24,17 @@ public class MinersVacuum {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
-	public MinersVacuum(IEventBus modBus) {
-		ModContent.register(modBus);
+	public MinersVacuum(FMLJavaModLoadingContext context) {
+		ModContent.register(context.getModBusGroup());
 
-		modBus.addListener(MinersVacuum::addToCreativeTab);
-		modBus.addListener(MinersVacuum::registerCapabilities);
+		BuildCreativeModeTabContentsEvent.BUS.addListener(MinersVacuum::addToCreativeTab);
 
 		// "Crafting": sneak + right-click an allay while holding a chest.
-		NeoForge.EVENT_BUS.addListener(MinersVacuum::onEntityInteract);
+		PlayerInteractEvent.EntityInteractSpecific.BUS.addListener(MinersVacuum::onEntityInteract);
+
+		if (FMLEnvironment.dist.isClient()) {
+			MinersVacuumClient.init(context.getModBusGroup());
+		}
 
 		LOGGER.info("Miner's Vacuum loaded");
 	}
@@ -44,18 +46,15 @@ public class MinersVacuum {
 		}
 	}
 
-	/** Lets pipes and other automation from NeoForge mods use the storage (never the filter row). */
-	private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-		event.registerBlockEntity(Capabilities.Item.BLOCK, ModContent.MINERS_VACUUM_BLOCK_ENTITY.get(),
-				(box, side) -> VanillaContainerWrapper.of(box));
-	}
-
-	private static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+	/** Returns true when the click was used up here, which stops the game handling it as well. */
+	private static boolean onEntityInteract(PlayerInteractEvent.EntityInteractSpecific event) {
 		InteractionResult result = AllayCapture.onUseEntity(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
 
-		if (result != InteractionResult.PASS) {
-			event.setCancellationResult(result);
-			event.setCanceled(true);
+		if (result == InteractionResult.PASS) {
+			return false;
 		}
+
+		event.setCancellationResult(result);
+		return true;
 	}
 }

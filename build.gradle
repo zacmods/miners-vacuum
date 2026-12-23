@@ -1,87 +1,75 @@
 plugins {
-	id 'java-library'
-	id 'net.neoforged.moddev' version "${moddev_version}"
+	id 'java'
+	id 'net.minecraftforge.gradle' version '[7.0.23,8.0)'
 }
 
-// The jar is named miners-vacuum-neoforge-... so it can't be mixed up with the Fabric one.
 base {
-	archivesName = 'miners-vacuum-neoforge'
+	archivesName = 'miners-vacuum-forge'
 }
 
 java {
 	toolchain.languageVersion = JavaLanguageVersion.of(25)
-	withSourcesJar()
 }
 
-sourceSets {
+// Automatic in-game checks, only added when a command has -Ptests. They are never in a normal build.
+def withTests = providers.gradleProperty('tests').present
+
+sourceSets.main {
 	// Same folder layout as the Fabric branches, so fixes merge cleanly.
-	main.java.srcDir 'src/client/java'
+	java.srcDir 'src/client/java'
 
-	// Automatic in-game tests. These are never included in the mod jar.
-	gametest {
-		compileClasspath += main.output
-		runtimeClasspath += main.output
+	if (withTests) {
+		java.srcDir 'src/gametest/java'
+
+		// Left out with -Ptests=client: test data makes the game warn about experimental settings.
+		if (providers.gradleProperty('tests').get() != 'client') {
+			resources.srcDir 'src/gametest/resources'
+		}
 	}
 }
 
-neoForge {
-	version = project.neo_version
-	addModdingDependenciesTo sourceSets.gametest
-
-	mods {
-		minersvacuum {
-			sourceSet sourceSets.main
-		}
-		minersvacuum_test {
-			sourceSet sourceSets.gametest
-		}
-	}
-
+minecraft {
 	runs {
-		client {
-			client()
-			loadedMods = [mods.minersvacuum]
+		configureEach {
+			workingDir = layout.projectDirectory.dir('run')
+			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
 		}
 
-		server {
-			server()
-			programArgument '--nogui'
-			loadedMods = [mods.minersvacuum]
+		register('client')
+
+		register('server') {
+			args '--nogui'
 		}
 
-		// Runs every in-game test, then exits: ./gradlew runGameTestServer
-		gameTestServer {
-			type = 'gameTestServer'
-			sourceSet = sourceSets.gametest
-			systemProperty 'neoforge.enabledGameTestNamespaces', 'minersvacuum_test'
-			loadedMods = [mods.minersvacuum, mods.minersvacuum_test]
-		}
-
-		// Opens the box's screen in a real game window: ./gradlew runScreenCheck
-		screenCheck {
-			client()
-			sourceSet = sourceSets.gametest
-			gameDirectory = file('run/screen-check')
-			systemProperty 'minersvacuum.screencheck', 'true'
-			loadedMods = [mods.minersvacuum, mods.minersvacuum_test]
-		}
+		// Runs every in-game test, then exits: ./gradlew runGameTestServer -Ptests
+		register('gameTestServer')
 	}
 }
 
-// Fills in the version numbers in neoforge.mods.toml.
-def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-	def replaceProperties = [
-			version                : project.version,
-			minecraft_version_range: minecraft_version_range,
-			neo_version_range      : neo_version_range
-	]
-	inputs.properties replaceProperties
-	expand replaceProperties
-	from 'src/main/templates'
-	into 'build/generated/sources/modMetadata'
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+	mavenCentral()
 }
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
+}
+
+// Fills in the version numbers in mods.toml.
+processResources {
+	def props = [
+		version                : project.version,
+		forge_version_range    : forge_version_range,
+		minecraft_version_range: minecraft_version_range,
+		test_mod               : withTests ? file('src/gametest/test-mod.toml').text : ''
+	]
+	inputs.properties props
+	filesMatching('META-INF/mods.toml') {
+		expand props
+	}
+}
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
