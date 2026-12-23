@@ -1,8 +1,6 @@
-license="MIT"
-
 [[mods]]
 modId="minersvacuum_test"
 version="1.0.0"
 displayName="Miner's Vacuum Tests"
 authors="ZacMods"
-description='''In-game tests for Miner's Vacuum. Not part of the released mod.'''
+description="Automatic checks. Not part of the released mod."

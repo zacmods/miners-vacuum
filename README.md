@@ -1,4 +1,4 @@
-# Miner's Vacuum (NeoForge, Minecraft Java 26.4)
+# Miner's Vacuum (Forge, Minecraft Java 26.4)
 
 ![Miner's Vacuum](curseforge/banner.png)
 
@@ -54,23 +54,23 @@ on top. Build and test each branch before uploading.
 (for example `26.4`), then update `main` to the new version.
 
 ## Building
-This is a **NeoForge** branch. The branches in the table above are the Fabric versions; each has a
-NeoForge twin with `neoforge-` in front of its name. `curseforge/NEOFORGE.md` lists the NeoForge jars.
+This is a **Forge** branch. The branches in the table above are the Fabric versions; each has a Forge
+twin with `forge-` in front of its name, and a NeoForge twin with `neoforge-`. `curseforge/FORGE.md` lists
+the Forge jars.
 
 Requires JDK 25.
 
     ./gradlew build
 
-The mod jar ends up in `build/libs/` and starts with `miners-vacuum-neoforge-`. Put it in your `mods`
-folder. Nothing else is needed besides NeoForge.
+The mod jar ends up in `build/libs/` and starts with `miners-vacuum-forge-`. Put it in your `mods`
+folder. Nothing else is needed besides Minecraft Forge.
 
 - `./gradlew runClient` launches a test game with the mod loaded.
-- `./gradlew runGameTestServer` plays through the mod's features automatically (`src/gametest`).
-- `./gradlew runScreenCheck` opens the box's screen in a real game window.
+- `./gradlew runGameTestServer -Ptests` plays through the mod's features automatically (`src/gametest`).
+- `./gradlew runClient -Ptests=client` opens the box's screen in a real game window.
 
-GitHub runs all of these on every push. To bring a fix over from Fabric, merge the matching Fabric
-branch (`main` into `neoforge-26.4`, `26.3` into `neoforge-26.3`, and so on). If `fabric.mod.json`
-conflicts, keep it deleted.
+GitHub runs all of these on every push. To bring a fix over, merge the matching `neoforge-` branch into
+the `forge-` one (`neoforge-26.4` into `forge-26.4`, and so on).
 
 ## Design options
 `design-options/` has the texture sets that were considered and their preview sheets. The
