@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -20,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -217,17 +217,13 @@ public class MinersVacuumBlockEntity extends RandomizableContainerBlockEntity {
 
 	// ---------------------------------------------------------------- shulker-style behaviour
 
-	/**
-	 * Breaking the box must NOT spill its contents: they go into the dropped item instead
-	 * (see the loot table). Same as {@code ShulkerBoxBlockEntity}.
-	 */
-	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-	}
+	// Breaking the box doesn't spill its contents: before 1.21.5 the game only spills a container
+	// when its block does so in onRemove, and MinersVacuumBlock doesn't. The contents go into the
+	// dropped item instead (see the loot table), the same as a shulker box.
 
 	/** Reads storage (via super) and the filter row from a placed item. */
 	@Override
-	protected void applyImplicitComponents(DataComponentGetter components) {
+	protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
 		super.applyImplicitComponents(components);
 		filter.getItems().clear();
 		components.getOrDefault(ModContent.FILTER_COMPONENT, ItemContainerContents.EMPTY).copyInto(filter.getItems());
@@ -265,7 +261,7 @@ public class MinersVacuumBlockEntity extends RandomizableContainerBlockEntity {
 		items = NonNullList.withSize(STORAGE_SIZE, ItemStack.EMPTY);
 		filter.getItems().clear();
 		ContainerHelper.loadAllItems(tag, items, registries);
-		ContainerHelper.loadAllItems(tag.getCompoundOrEmpty("Filter"), filter.getItems(), registries);
+		ContainerHelper.loadAllItems(tag.getCompound("Filter"), filter.getItems(), registries);
 	}
 
 	// ---------------------------------------------------------------- container plumbing

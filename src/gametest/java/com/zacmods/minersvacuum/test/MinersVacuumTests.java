@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -47,13 +48,13 @@ import com.zacmods.minersvacuum.ModContent;
 
 /**
  * Plays through everything the mod promises in a real (screenless) game. Run with
- * {@code ./gradlew runGameTest}. Each test has its own environment file so they run one at a time:
+ * {@code ./gradlew runGameTest}. Each test is in its own batch so they run one at a time:
  * the box reaches 16 blocks and would otherwise grab items from its neighbours.
  *
  * <p>The test server runs as fast as it can, so many ticks can pass before the area around a test has
  * finished loading (see {@link #loadArea}). Tests therefore wait for something to happen instead of for a fixed time.
  */
-public class MinersVacuumTests {
+public class MinersVacuumTests implements FabricGameTest {
 	/** High enough above the ground that nothing from the test setup is in the way. */
 	private static final BlockPos BOX = new BlockPos(0, 10, 0);
 	private static final int MAX_TICKS = 20000;
@@ -62,7 +63,7 @@ public class MinersVacuumTests {
 
 	// ---------------------------------------------------------------- tests
 
-	@GameTest(environment = "minersvacuum_test:capture_allay", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "capture_allay", timeoutTicks = MAX_TICKS)
 	public void captureAllay(GameTestHelper helper) {
 		Player player = player(helper, GameType.SURVIVAL);
 		player.setShiftKeyDown(true);
@@ -79,7 +80,7 @@ public class MinersVacuumTests {
 		finish(helper);
 	}
 
-	@GameTest(environment = "minersvacuum_test:no_capture_without_sneaking", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "no_capture_without_sneaking", timeoutTicks = MAX_TICKS)
 	public void noCaptureWithoutSneaking(GameTestHelper helper) {
 		Player player = player(helper, GameType.SURVIVAL);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST, 2));
@@ -94,7 +95,7 @@ public class MinersVacuumTests {
 		finish(helper);
 	}
 
-	@GameTest(environment = "minersvacuum_test:pulls_items", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "pulls_items", timeoutTicks = MAX_TICKS)
 	public void pullsItems(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 		ItemEntity first = drop(helper, new ItemStack(Items.DIAMOND, 40), 6, 0, 0);
@@ -114,7 +115,7 @@ public class MinersVacuumTests {
 				});
 	}
 
-	@GameTest(environment = "minersvacuum_test:blocked_by_walls", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "blocked_by_walls", timeoutTicks = MAX_TICKS)
 	public void blockedByWalls(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 		BlockPos cell = BOX.offset(5, 0, 0);
@@ -140,7 +141,7 @@ public class MinersVacuumTests {
 				});
 	}
 
-	@GameTest(environment = "minersvacuum_test:filter_only_takes_matches", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "filter_only_takes_matches", timeoutTicks = MAX_TICKS)
 	public void filterOnlyTakesMatches(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 		box.getFilter().setItem(4, new ItemStack(Items.DIAMOND));
@@ -155,7 +156,7 @@ public class MinersVacuumTests {
 				});
 	}
 
-	@GameTest(environment = "minersvacuum_test:redstone_pauses", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "redstone_pauses", timeoutTicks = MAX_TICKS)
 	public void redstonePauses(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 		helper.setBlock(BOX.below(), Blocks.REDSTONE_BLOCK);
@@ -171,7 +172,7 @@ public class MinersVacuumTests {
 				.thenExecute(() -> finish(helper));
 	}
 
-	@GameTest(environment = "minersvacuum_test:keeps_contents_when_broken", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "keeps_contents_when_broken", timeoutTicks = MAX_TICKS)
 	public void keepsContentsWhenBroken(GameTestHelper helper) {
 		ItemStack named = new ItemStack(ModContent.MINERS_VACUUM_ITEM);
 		named.set(DataComponents.CUSTOM_NAME, Component.literal("Dusty"));
@@ -182,7 +183,7 @@ public class MinersVacuumTests {
 		checkAndReplaceDrop(helper, true);
 	}
 
-	@GameTest(environment = "minersvacuum_test:tooltip_lists_contents", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "tooltip_lists_contents", timeoutTicks = MAX_TICKS)
 	public void tooltipListsContents(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 		fill(box);
@@ -196,7 +197,7 @@ public class MinersVacuumTests {
 		finish(helper);
 	}
 
-	@GameTest(environment = "minersvacuum_test:creative_break_keeps_contents", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "creative_break_keeps_contents", timeoutTicks = MAX_TICKS)
 	public void creativeBreakKeepsContents(GameTestHelper helper) {
 		fill(placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM)));
 		ServerLevel level = helper.getLevel();
@@ -208,7 +209,7 @@ public class MinersVacuumTests {
 		checkAndReplaceDrop(helper, false);
 	}
 
-	@GameTest(environment = "minersvacuum_test:menu_clicks", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "menu_clicks", timeoutTicks = MAX_TICKS)
 	public void menuClicks(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 		Player player = player(helper, GameType.SURVIVAL);
@@ -242,7 +243,7 @@ public class MinersVacuumTests {
 		finish(helper);
 	}
 
-	@GameTest(environment = "minersvacuum_test:automation", maxTicks = MAX_TICKS)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "automation", timeoutTicks = MAX_TICKS)
 	public void automation(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(BOX), Direction.UP);
@@ -376,7 +377,7 @@ public class MinersVacuumTests {
 	}
 
 	private static void check(GameTestHelper helper, boolean ok, String message) {
-		helper.assertTrue(ok, Component.literal(message));
+		helper.assertTrue(ok, message);
 	}
 
 	/** Clears up so the next test starts clean, then passes the test. */

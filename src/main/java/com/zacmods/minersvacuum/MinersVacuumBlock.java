@@ -1,13 +1,22 @@
 package com.zacmods.minersvacuum;
 
+import java.util.List;
+
 import com.mojang.serialization.MapCodec;
 
+import net.minecraft.ChatFormatting;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -73,5 +82,29 @@ public class MinersVacuumBlock extends BaseEntityBlock {
 		}
 
 		return super.playerWillDestroy(level, pos, state, player);
+	}
+
+	/**
+	 * Lists what's inside when hovering over the item, like a shulker box: the first five stacks,
+	 * then how many more. (From 1.21.5 the game does this by itself for any item with contents.)
+	 */
+	@Override
+	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+		super.appendHoverText(stack, context, tooltip, flag);
+		int shown = 0;
+		int total = 0;
+
+		for (ItemStack inside : stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems()) {
+			total++;
+
+			if (shown < 5) {
+				shown++;
+				tooltip.add(Component.translatable("container.shulkerBox.itemCount", inside.getHoverName(), inside.getCount()));
+			}
+		}
+
+		if (total > shown) {
+			tooltip.add(Component.translatable("container.shulkerBox.more", total - shown).withStyle(ChatFormatting.ITALIC));
+		}
 	}
 }
