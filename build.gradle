@@ -1,5 +1,6 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	// Minecraft before 26.1 ships obfuscated, so this uses the remapping version of Loom.
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
 }
 
@@ -22,13 +23,47 @@ loom {
 	}
 }
 
+// Automatic in-game tests live in src/gametest. They are a separate mod and never go into the mod jar.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "minersvacuum_test"
+		// The runs below are set up by hand so that `./gradlew build` doesn't start a game.
+		enableGameTests = false
+		enableClientGameTests = false
+	}
+}
+
+loom {
+	runs {
+		// Runs every in-game test in a screenless server, then exits: ./gradlew runGameTest
+		gameTest {
+			server()
+			name = "Game Test"
+			source sourceSets.gametest
+			property "fabric-api.gametest"
+			runDir "build/run/gameTest"
+		}
+
+		// Opens the box's screen in a real game window: ./gradlew runScreenCheck
+		screenCheck {
+			client()
+			name = "Screen Check"
+			source sourceSets.gametest
+			property "minersvacuum.screencheck", "true"
+			runDir "run/screen-check"
+		}
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
@@ -41,7 +76,7 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = 21
 }
 
 java {
@@ -50,8 +85,8 @@ java {
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }
 
 jar {

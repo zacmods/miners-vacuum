@@ -5,7 +5,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -74,14 +74,14 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 	}
 
 	@Override
-	public void clicked(int slotId, int clickData, ContainerInput containerInput, Player player) {
+	public void clicked(int slotId, int clickData, ClickType clickType, Player player) {
 		if (isFilterSlot(slotId)) {
 			Slot slot = this.slots.get(slotId);
 
-			if (containerInput == ContainerInput.PICKUP) {
+			if (clickType == ClickType.PICKUP) {
 				ItemStack carried = this.getCarried();
 				slot.set(carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
-			} else if (containerInput == ContainerInput.QUICK_MOVE) {
+			} else if (clickType == ClickType.QUICK_MOVE) {
 				slot.set(ItemStack.EMPTY);
 			}
 
@@ -89,7 +89,7 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 			return;
 		}
 
-		super.clicked(slotId, clickData, containerInput, player);
+		super.clicked(slotId, clickData, clickType, player);
 	}
 
 	@Override

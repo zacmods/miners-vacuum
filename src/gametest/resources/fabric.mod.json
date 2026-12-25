@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "minersvacuum_test",
+	"version": "1.0.0",
+	"name": "Miner's Vacuum tests",
+	"description": "Automatic in-game tests for Miner's Vacuum. Never shipped in the mod jar.",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"com.zacmods.minersvacuum.test.MinersVacuumTests"
+		],
+		"client": [
+			"com.zacmods.minersvacuum.test.ScreenCheck"
+		]
+	},
+	"depends": {
+		"minersvacuum": "*",
+		"fabric-api": "*"
+	}
+}

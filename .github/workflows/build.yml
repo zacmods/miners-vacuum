@@ -1,7 +1,8 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
+# Builds the jar and plays through the in-game tests for every push and pull request.
+#
+# gradle.properties names the oldest Minecraft version this branch supports (the jar is built
+# against it) and the newest one (minecraft_version_latest). The tests run on both, and the newest
+# build must compile to exactly the same classes, so one jar works on every version in between.
 
 name: build
 on: [pull_request, push]
@@ -9,6 +10,7 @@ on: [pull_request, push]
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -23,8 +25,88 @@ jobs:
         run: chmod +x ./gradlew
       - name: build
         run: ./gradlew build
+      - name: list jar contents
+        run: |
+          jar=$(ls build/libs/*.jar | grep -v sources)
+          sha256sum "$jar"
+          unzip -l "$jar"
+          unzip -p "$jar" fabric.mod.json
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: miners-vacuum
           path: build/libs/
+      # Each run lands in a random place in the world, so a few runs catch more.
+      - name: in-game tests (oldest supported Minecraft)
+        run: for i in 1 2 3; do ./gradlew runGameTest || exit 1; done
+      - name: in-game tests (newest supported Minecraft)
+        run: |
+          mc=$(grep '^minecraft_version_latest=' gradle.properties | cut -d= -f2)
+          api=$(grep '^fabric_api_version_latest=' gradle.properties | cut -d= -f2)
+          if [ "$mc" = "$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)" ]; then
+            echo "This branch supports one Minecraft version only."
+            exit 0
+          fi
+          jar=$(ls build/libs/*.jar | grep -v sources)
+          mkdir -p "$RUNNER_TEMP/oldest" "$RUNNER_TEMP/newest"
+          unzip -q "$jar" -d "$RUNNER_TEMP/oldest"
+          for i in 1 2 3; do ./gradlew runGameTest -Pminecraft_version=$mc -Pfabric_api_version=$api || exit 1; done
+          ./gradlew remapJar -Pminecraft_version=$mc -Pfabric_api_version=$api
+          unzip -q "$(ls build/libs/*.jar | grep -v sources)" -d "$RUNNER_TEMP/newest"
+          # The mod must compile to exactly the same thing on both, so one jar works on all of them.
+          (cd "$RUNNER_TEMP/oldest" && find . -name '*.class' | sort | xargs sha256sum) > "$RUNNER_TEMP/oldest.txt"
+          (cd "$RUNNER_TEMP/newest" && sha256sum -c "$RUNNER_TEMP/oldest.txt") && echo "SAME JAR WORKS ON $mc"
+
+  # Opens the box's screen in a real game window and takes a picture of it, on the oldest and
+  # newest supported Minecraft.
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [oldest, newest]
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: install a virtual screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb imagemagick mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+      - name: open the screen in game
+        run: |
+          chmod +x ./gradlew
+          args=""
+          if [ "${{ matrix.version }}" = newest ]; then
+            args="-Pminecraft_version=$(grep '^minecraft_version_latest=' gradle.properties | cut -d= -f2) -Pfabric_api_version=$(grep '^fabric_api_version_latest=' gradle.properties | cut -d= -f2)"
+          fi
+          echo "Gradle arguments: $args"
+          mkdir -p run/screen-check
+          printf 'onboardAccessibility:false\ntutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\npauseOnLostFocus:false\n' > run/screen-check/options.txt
+          Xvfb :99 -screen 0 1280x720x24+32 -ac +extension GLX +extension RANDR +render -noreset > xvfb.log 2>&1 &
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1
+          sleep 3
+          glxinfo -B | grep 'OpenGL renderer' || cat xvfb.log
+          ./gradlew runScreenCheck $args > game.log 2>&1 &
+          for i in $(seq 150); do
+            grep -qE 'SCREEN CHECK OK|^BUILD |Failed to create|GLFW error' game.log && break
+            sleep 5
+          done
+          sleep 2
+          import -window root screen.png || true
+          grep -E 'minersvacuum_test|/ERROR|/FATAL|Exception|^BUILD' game.log | head -60
+          convert screen.png -quality 70 screen.jpg || true
+          # The picture as text, for reading straight from the log.
+          echo "PICTURE $(base64 -w0 screen.jpg)"
+          grep -q 'SCREEN CHECK OK' game.log
+      - name: capture picture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-picture-${{ matrix.version }}
+          path: screen.png

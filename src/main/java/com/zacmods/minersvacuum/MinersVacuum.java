@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTabs;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 
 public class MinersVacuum implements ModInitializer {
@@ -23,8 +23,8 @@ public class MinersVacuum implements ModInitializer {
 		ModContent.register();
 
 		// Show the box in the Functional Blocks creative tab.
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
-				.register(output -> output.accept(ModContent.MINERS_VACUUM_ITEM));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
+				.register(entries -> entries.accept(ModContent.MINERS_VACUUM_ITEM));
 
 		// "Crafting": sneak + right-click an allay while holding a chest.
 		UseEntityCallback.EVENT.register(AllayCapture::onUseEntity);
