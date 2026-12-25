@@ -13,7 +13,7 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v6
       - uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
       - name: build
         run: |
@@ -32,27 +32,30 @@ jobs:
         with:
           name: miners-vacuum-forge
           path: build/libs/
-      - name: check that one jar fits the oldest and newest Forge
+      - name: check that one jar fits every supported Forge
         run: |
           find build/classes/java/main build/sourcesSets build/sourceSets -name '*.class' 2>/dev/null | sort | xargs sha256sum > "$RUNNER_TEMP/oldest.txt"
           [ -s "$RUNNER_TEMP/oldest.txt" ]
-          latest=$(grep '^forge_version_latest=' gradle.properties | cut -d= -f2)
-          ./gradlew classes -Pforge_version=$latest --console=plain
-          sha256sum -c --quiet "$RUNNER_TEMP/oldest.txt" && echo "SAME JAR WORKS ON BOTH"
+          for forge in 1.21.7-57.0.3 1.21.8-58.1.26; do
+            ./gradlew classes -Pforge_version=$forge --console=plain || { sleep 60; ./gradlew classes -Pforge_version=$forge --console=plain; }
+            sha256sum -c --quiet "$RUNNER_TEMP/oldest.txt" && echo "SAME JAR WORKS ON FORGE $forge"
+          done
 
   # Plays through the mod's features in a real, screenless game.
+  # Not on 1.21.6-56.0.9: that Forge's test server starts as a normal server
+  # and never runs the tests. The build, client and installed jobs still check it.
   server:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        forge: ['26.1-62.0.9', '26.1.1-63.0.2', '26.1.2-64.1.8']
+        forge: ['1.21.7-57.0.3', '1.21.8-58.1.26']
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
       - name: compile
         run: |
@@ -68,7 +71,8 @@ jobs:
             grep -E 'minersvacuum|required tests|optional tests|/(ERROR|WARN|FATAL)\]|Exception|Caused by' server.log | head -80 || true
             [ $code = 0 ] || { tail -150 server.log; exit 1; }
             grep -qE 'All [0-9]+ required tests passed' server.log || { tail -150 server.log; exit 1; }
-            [ "$(grep -oE 'All [0-9]+ required tests passed' server.log | grep -oE '[0-9]+' | head -1)" -ge 10 ] || { echo "Not every test ran"; exit 1; }
+            [ "$(grep -oE 'All [0-9]+ required tests passed' server.log | grep -oE '[0-9]+' | head -1)" -ge 11 ] || { echo "Not every test ran"; exit 1; }
+            if grep -qE 'Missing (metadata in pack|data pack) mod:minersvacuum' server.log; then echo "The mod's data pack was not loaded"; exit 1; fi
             if grep -E '/(ERROR|WARN)\]' server.log | grep -F 'minersvacuum' | grep -qiE "fail|couldn|error|invalid|unknown|missing|not find"; then echo "The game reported a problem with the mod's data"; exit 1; fi
           done
 
@@ -80,12 +84,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        forge: ['26.1-62.0.9', '26.1.1-63.0.2', '26.1.2-64.1.8']
+        forge: ['1.21.6-56.0.9', '1.21.7-57.0.3', '1.21.8-58.1.26']
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
       - name: compile
         run: |
@@ -112,13 +116,17 @@ jobs:
             grep -qE 'CLIENT CHECK (OK|FAILED)|RUN EXIT' client.log && break
             sleep 2
           done
-          import -window root screen.png || true
+          sleep 3
+          # The game saves the screenshot itself (grabbing the virtual screen from outside gives a black picture).
+          shot=$(ls -t run/screenshots/*.png 2>/dev/null | head -1)
+          if [ -n "$shot" ]; then cp "$shot" screen.png; else import -window root screen.png || true; fi
           grep -E 'CLIENT CHECK|Screen opened|Pressing|/(ERROR|WARN|FATAL)\]|Exception|Caused by' client.log | head -80 || true
-          convert screen.png -resize 640x -quality 60 screen.jpg || true
+          convert screen.png -resize 1280x720 -quality 70 screen.jpg || true
           # The picture as text, for reading straight from the log.
           echo "PICTURE $(base64 -w0 screen.jpg)"
           grep -q 'CLIENT CHECK OK' client.log || { tail -150 client.log; exit 1; }
           if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' client.log; then echo "Crash or loading error"; exit 1; fi
+          if grep -qE 'Missing (metadata in pack|data pack) mod:minersvacuum' client.log; then echo "The mod's resources were not loaded"; exit 1; fi
           if grep -E '/(ERROR|WARN)\]' client.log | grep -F 'minersvacuum' | grep -qiE "fail|couldn|error|invalid|unknown|missing|not find"; then echo "The game reported a problem with the mod's assets"; exit 1; fi
 
   # Puts the finished jar into a normally installed Forge server, the way people will use it.
@@ -129,11 +137,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        forge: ['26.1-62.0.9', '26.1.1-63.0.2', '26.1.2-64.1.8']
+        forge: ['1.21.6-56.0.9', '1.21.7-57.0.3', '1.21.8-58.1.26']
     steps:
       - uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
       - uses: actions/download-artifact@v7
         with:
@@ -151,11 +159,12 @@ jobs:
           mkfifo in; (timeout -k 30 600 bash run.sh --nogui < in > server.log 2>&1; echo "RUN EXIT $?" >> server.log) &
           exec 3> in
           for i in $(seq 1 280); do grep -qE 'Done \([0-9.]+s\)|RUN EXIT' server.log && break; sleep 2; done
-          echo 'forceload add 0 0' >&3; sleep 5
-          echo 'setblock 0 100 0 minersvacuum:miners_vacuum' >&3; sleep 5
-          echo 'stop' >&3
+          echo 'forceload add 0 0' >&3 || true; sleep 5
+          echo 'setblock 0 100 0 minersvacuum:miners_vacuum' >&3 || true; sleep 5
+          echo 'stop' >&3 || true
           for i in $(seq 1 30); do grep -q 'RUN EXIT' server.log && break; sleep 2; done
           grep -E '/(ERROR|WARN|FATAL)\]|Changed the block at 0, 100, 0|RUN EXIT|Caused by' server.log | head -60 || true
           for want in 'Done \(' 'Changed the block at 0, 100, 0'; do grep -qE "$want" server.log || { echo "Missing: $want"; tail -100 server.log; exit 1; }; done
           if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' server.log; then echo "Crash or loading error"; exit 1; fi
+          if grep -qE 'Missing (metadata in pack|data pack) mod:minersvacuum' server.log; then echo "The mod's data pack was not loaded"; exit 1; fi
           echo "FINISHED JAR WORKS ON FORGE $f"

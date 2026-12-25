@@ -48,11 +48,12 @@ final class WorldOpener {
 		toPress = null;
 		LOGGER.info("Pressing \"{}\"", widget.getMessage().getString());
 
+		// The button's press method changed shape between versions, so find it by name.
 		try {
 			for (Method method : widget.getClass().getMethods()) {
-				if (method.getName().equals("onPress") && method.getParameterCount() == 1) {
+				if (method.getName().equals("onPress") && method.getParameterCount() <= 1) {
 					method.setAccessible(true);
-					method.invoke(widget, new Object[] {null});
+					method.invoke(widget, method.getParameterCount() == 0 ? new Object[0] : new Object[] {null});
 					return;
 				}
 			}
