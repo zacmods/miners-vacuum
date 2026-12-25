@@ -111,7 +111,7 @@ jobs:
           convert screen.png -resize 1280x720 -quality 70 screen.jpg || true
           # The picture as text, for reading straight from the log.
           echo "PICTURE $(base64 -w0 screen.jpg)"
-          grep -q 'SCREEN CHECK OK' game.log
+          grep -q 'SCREEN CHECK OK' game.log || { echo "---- end of game.log ----"; tail -80 game.log; exit 1; }
       - name: capture picture
         if: always()
         uses: actions/upload-artifact@v7
