@@ -43,6 +43,14 @@ There is one jar per Minecraft version. Upload each one as a separate file on th
 | `miners-vacuum-1.0.0+26.3.jar` (`26.3`) | Miner's Vacuum 1.0.0 (26.3) | 26.3 |
 | `miners-vacuum-1.0.0+26.2.jar` (`26.2`) | Miner's Vacuum 1.0.0 (26.2) | 26.2 |
 | `miners-vacuum-1.0.0+26.1.jar` (`26.1`) | Miner's Vacuum 1.0.0 (26.1) | 26.1, 26.1.1, 26.1.2 |
+| `miners-vacuum-1.0.0+1.21.11.jar` (`1.21.11`) | Miner's Vacuum 1.0.0 (1.21.11) | 1.21.11 |
+| `miners-vacuum-1.0.0+1.21.9.jar` (`1.21.9`) | Miner's Vacuum 1.0.0 (1.21.9–1.21.10) | 1.21.9, 1.21.10 |
+| `miners-vacuum-1.0.0+1.21.6.jar` (`1.21.6`) | Miner's Vacuum 1.0.0 (1.21.6–1.21.8) | 1.21.6, 1.21.7, 1.21.8 |
+| `miners-vacuum-1.0.0+1.21.5.jar` (`1.21.5`) | Miner's Vacuum 1.0.0 (1.21.5) | 1.21.5 |
+| `miners-vacuum-1.0.0+1.21.4.jar` (`1.21.4`) | Miner's Vacuum 1.0.0 (1.21.4) | 1.21.4 |
+| `miners-vacuum-1.0.0+1.21.2.jar` (`1.21.2`) | Miner's Vacuum 1.0.0 (1.21.2–1.21.3) | 1.21.2, 1.21.3 |
+| `miners-vacuum-1.0.0+1.21.jar` (`1.21`) | Miner's Vacuum 1.0.0 (1.21–1.21.1) | 1.21, 1.21.1 |
+| `miners-vacuum-1.0.0+1.20.5.jar` (`1.20.5`) | Miner's Vacuum 1.0.0 (1.20.5–1.20.6) | 1.20.5, 1.20.6 |
 
 Same for all of them:
 
@@ -50,12 +58,12 @@ Same for all of them:
 |---|---|
 | Release type | Release |
 | Mod loader | Fabric |
-| Java version | Java 25 |
+| Java version | Java 25 for the 26.x jars, Java 21 for the 1.x jars |
 | Environment | Client and Server |
 | Changelog | The 1.0.0 section of `CHANGELOG.md` |
 | Related projects | Fabric API: **Required dependency** |
 
-Upload the 26.4 jar first so CurseForge shows it as the newest file.
+CurseForge lists files newest upload first, so upload the 26.4 jar last if it isn't up yet.
 
 ## If this repo is private
 
