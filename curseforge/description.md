@@ -28,10 +28,10 @@ You have to sneak so that handing an allay a chest the normal way still works li
 
 ## Requirements
 
-- Minecraft Java Edition **26.1 – 26.4.1** (download the file for your version)
-- **Fabric Loader** 0.20.1 or newer
+- Minecraft Java Edition **1.20.5 – 26.4.1** (download the file for your version)
+- **Fabric Loader**
 - **Fabric API**
-- Java 25
+- Java 21 for Minecraft 1.20.5 – 1.21.11, Java 25 for 26.1 and newer
 
 Install it on both the server and every player's game.
 
