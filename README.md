@@ -39,6 +39,18 @@ Each Minecraft version has its own branch:
 | `26.3` | 26.3 | 0.170.0+26.3 or newer | `miners-vacuum-1.0.0+26.3.jar` |
 | `26.2` | 26.2 | 0.161.2+26.2 or newer | `miners-vacuum-1.0.0+26.2.jar` |
 | `26.1` | 26.1, 26.1.1, 26.1.2 | 0.155.5+26.1.2 or newer | `miners-vacuum-1.0.0+26.1.jar` |
+| `1.21.11` | 1.21.11 | 0.141.7+1.21.11 or newer | `miners-vacuum-1.0.0+1.21.11.jar` |
+| `1.21.9` | 1.21.9, 1.21.10 | 0.134.1+1.21.9 or newer | `miners-vacuum-1.0.0+1.21.9.jar` |
+| `1.21.6` | 1.21.6, 1.21.7, 1.21.8 | 0.128.2+1.21.6 or newer | `miners-vacuum-1.0.0+1.21.6.jar` |
+| `1.21.5` | 1.21.5 | 0.128.2+1.21.5 or newer | `miners-vacuum-1.0.0+1.21.5.jar` |
+| `1.21.4` | 1.21.4 | 0.119.4+1.21.4 or newer | `miners-vacuum-1.0.0+1.21.4.jar` |
+| `1.21.2` | 1.21.2, 1.21.3 | 0.106.1+1.21.2 or newer | `miners-vacuum-1.0.0+1.21.2.jar` |
+| `1.21` | 1.21, 1.21.1 | 0.102.0+1.21 or newer | `miners-vacuum-1.0.0+1.21.jar` |
+| `1.20.5` | 1.20.5, 1.20.6 | 0.97.8+1.20.5 or newer | `miners-vacuum-1.0.0+1.20.5.jar` |
+
+The 1.x jars need Java 21 to play; the 26.x jars need Java 25. There are no branches for Minecraft
+before 1.20.5: that version introduced item components, which the box uses to carry its contents,
+so going further back means rewriting that part with NBT.
 
 Every branch builds on GitHub Actions; pick the branch from the Actions page's branch filter to
 find its jar.
@@ -49,6 +61,14 @@ in only a few places (the screen code, the screen registration, inventory slots,
 format and, for 26.1 and 26.2, the block codec), so merges are normally clean. If a merge conflicts,
 it's almost always in one of those spots: keep the branch's version of that code and apply the fix
 on top. Build and test each branch before uploading.
+
+**The 1.x branches** (Minecraft 1.20.5 to 1.21.11) differ from `main` in more places, because
+Minecraft was still obfuscated then: they build with the remapping version of Loom and Mojang's
+mappings, and the game's code differs version by version (each branch's commit message lists what
+changed). They also carry automatic in-game tests in `src/gametest`, which GitHub Actions runs on
+the oldest and newest Minecraft version each branch supports, along with a check that one jar
+works on both and a screenshot of the box's screen (printed in the log of the `screen` job).
+`./gradlew runGameTest` runs the tests and `./gradlew runScreenCheck` opens the screen locally.
 
 **When a new Minecraft version comes out:** create a branch for the outgoing version from `main`
 (for example `26.4`), then update `main` to the new version.
