@@ -5,6 +5,8 @@ import java.lang.reflect.Method;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -27,7 +29,8 @@ import com.zacmods.minersvacuum.client.MinersVacuumScreen;
 /**
  * Opens the box's screen in a real game window, to check that it opens and draws. Run with
  * {@code ./gradlew runScreenCheck}: it creates a world by itself, places a box and opens it. Prints
- * "SCREEN CHECK OK" once the screen has been drawn for a while.
+ * "SCREEN CHECK OK" once the screen has been drawn for a while and saved as a screenshot (in
+ * run/screen-check/screenshots).
  */
 @Mod(value = "minersvacuum_test", dist = Dist.CLIENT)
 public class ScreenCheck {
@@ -38,6 +41,7 @@ public class ScreenCheck {
 	private volatile ServerPlayer player;
 	private int worldTicks;
 	private int framesDrawn;
+	private boolean screenshotTaken;
 
 	public ScreenCheck() {
 		if (!Boolean.getBoolean("minersvacuum.screencheck")) {
@@ -68,6 +72,8 @@ public class ScreenCheck {
 	}
 
 	private void onClientTick(ClientTickEvent.Post event) {
+		screenshotWhenReady();
+
 		if (toPress == null || --pressDelay > 0) {
 			return;
 		}
@@ -76,11 +82,12 @@ public class ScreenCheck {
 		toPress = null;
 		LOGGER.info("Pressing \"{}\"", widget.getMessage().getString());
 
+		// The button's press method changed shape between versions, so find it by name.
 		try {
 			for (Method method : widget.getClass().getMethods()) {
-				if (method.getName().equals("onPress") && method.getParameterCount() == 1) {
+				if (method.getName().equals("onPress") && method.getParameterCount() <= 1) {
 					method.setAccessible(true);
-					method.invoke(widget, new Object[] {null});
+					method.invoke(widget, method.getParameterCount() == 0 ? new Object[0] : new Object[] {null});
 					return;
 				}
 			}
@@ -89,6 +96,21 @@ public class ScreenCheck {
 		} catch (ReflectiveOperationException e) {
 			LOGGER.error("Pressing failed", e);
 		}
+	}
+
+	/** Takes a screenshot the same way F2 does, once the box's screen has been drawn for a while. */
+	private void screenshotWhenReady() {
+		Minecraft client = Minecraft.getInstance();
+
+		if (screenshotTaken || framesDrawn < 60 || !(client.screen instanceof MinersVacuumScreen)) {
+			return;
+		}
+
+		screenshotTaken = true;
+		Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), message -> {
+			LOGGER.info("Screenshot: {}", message.getString());
+			LOGGER.info("SCREEN CHECK OK");
+		});
 	}
 
 	private void onJoin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -111,13 +133,15 @@ public class ScreenCheck {
 			box.getFilter().setItem(0, new ItemStack(Items.DIAMOND));
 			box.getFilter().setItem(8, new ItemStack(Items.IRON_INGOT));
 			player.getInventory().setItem(0, new ItemStack(Items.CHEST, 3));
+			// Shows the item's model in the hotbar row of the picture.
+			player.getInventory().setItem(1, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 			player.openMenu(box);
 		}
 	}
 
 	private void onScreenDrawn(ScreenEvent.Render.Post event) {
-		if (event.getScreen() instanceof MinersVacuumScreen && ++framesDrawn == 60) {
-			LOGGER.info("SCREEN CHECK OK");
+		if (event.getScreen() instanceof MinersVacuumScreen) {
+			framesDrawn++;
 		}
 	}
 }

@@ -5,7 +5,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -34,6 +34,7 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 	public static final int FILTER_Y = 84;
 	public static final int INVENTORY_Y = 115;
 	public static final int IMAGE_HEIGHT = 197;
+	private static final int SLOT_SIZE = 18;
 
 	private final Container storage;
 	private final Container filter;
@@ -66,7 +67,16 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 			this.addSlot(new FilterSlot(filter, col, SLOT_X + col * SLOT_SIZE, FILTER_Y));
 		}
 
-		this.addStandardInventorySlots(inventory, SLOT_X, INVENTORY_Y);
+		// Player inventory (3 rows), then the hotbar 4 pixels lower.
+		for (int row = 0; row < 3; row++) {
+			for (int col = 0; col < 9; col++) {
+				this.addSlot(new Slot(inventory, col + row * 9 + 9, SLOT_X + col * SLOT_SIZE, INVENTORY_Y + row * SLOT_SIZE));
+			}
+		}
+
+		for (int col = 0; col < 9; col++) {
+			this.addSlot(new Slot(inventory, col, SLOT_X + col * SLOT_SIZE, INVENTORY_Y + 3 * SLOT_SIZE + 4));
+		}
 	}
 
 	private static boolean isFilterSlot(int slotId) {
@@ -74,14 +84,14 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 	}
 
 	@Override
-	public void clicked(int slotId, int clickData, ContainerInput containerInput, Player player) {
+	public void clicked(int slotId, int clickData, ClickType clickType, Player player) {
 		if (isFilterSlot(slotId)) {
 			Slot slot = this.slots.get(slotId);
 
-			if (containerInput == ContainerInput.PICKUP) {
+			if (clickType == ClickType.PICKUP) {
 				ItemStack carried = this.getCarried();
 				slot.set(carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
-			} else if (containerInput == ContainerInput.QUICK_MOVE) {
+			} else if (clickType == ClickType.QUICK_MOVE) {
 				slot.set(ItemStack.EMPTY);
 			}
 
@@ -89,7 +99,7 @@ public class MinersVacuumMenu extends AbstractContainerMenu {
 			return;
 		}
 
-		super.clicked(slotId, clickData, containerInput, player);
+		super.clicked(slotId, clickData, clickType, player);
 	}
 
 	@Override
