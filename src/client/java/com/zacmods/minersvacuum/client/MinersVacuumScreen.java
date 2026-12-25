@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 import com.zacmods.minersvacuum.MinersVacuumMenu;
@@ -14,7 +14,7 @@ import com.zacmods.minersvacuum.MinersVacuumMenu;
  * three storage rows, a labelled gap, the filter row (tinted allay blue), then the inventory.
  */
 public class MinersVacuumScreen extends AbstractContainerScreen<MinersVacuumMenu> {
-	private static final Identifier CHEST_TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
+	private static final ResourceLocation CHEST_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
 	private static final int TEXTURE_SIZE = 256;
 	private static final int WIDTH = 176;
 
