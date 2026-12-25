@@ -3,9 +3,11 @@ package com.zacmods.minersvacuum;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -20,8 +22,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -245,27 +245,27 @@ public class MinersVacuumBlockEntity extends RandomizableContainerBlockEntity {
 
 	/** Keeps the raw save data from being copied onto the item a second time. */
 	@Override
-	public void removeComponentsFromTag(ValueOutput output) {
-		super.removeComponentsFromTag(output);
-		output.discard("Filter");
+	public void removeComponentsFromTag(CompoundTag tag) {
+		super.removeComponentsFromTag(tag);
+		tag.remove("Filter");
 	}
 
 	// ---------------------------------------------------------------- saving
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
-		ContainerHelper.saveAllItems(output, items);
-		ContainerHelper.saveAllItems(output.child("Filter"), filter.getItems());
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.saveAdditional(tag, registries);
+		ContainerHelper.saveAllItems(tag, items, registries);
+		tag.put("Filter", ContainerHelper.saveAllItems(new CompoundTag(), filter.getItems(), registries));
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.loadAdditional(tag, registries);
 		items = NonNullList.withSize(STORAGE_SIZE, ItemStack.EMPTY);
 		filter.getItems().clear();
-		ContainerHelper.loadAllItems(input, items);
-		ContainerHelper.loadAllItems(input.childOrEmpty("Filter"), filter.getItems());
+		ContainerHelper.loadAllItems(tag, items, registries);
+		ContainerHelper.loadAllItems(tag.getCompoundOrEmpty("Filter"), filter.getItems(), registries);
 	}
 
 	// ---------------------------------------------------------------- container plumbing
