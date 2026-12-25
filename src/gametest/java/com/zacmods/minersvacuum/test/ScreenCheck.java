@@ -125,6 +125,8 @@ public class ScreenCheck implements ClientModInitializer {
 			box.getFilter().setItem(0, new ItemStack(Items.DIAMOND));
 			box.getFilter().setItem(8, new ItemStack(Items.IRON_INGOT));
 			player.getInventory().setItem(0, new ItemStack(Items.CHEST, 3));
+			// Shows the item's model in the hotbar row of the picture.
+			player.getInventory().setItem(1, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
 			player.openMenu(box);
 		}
 	}
