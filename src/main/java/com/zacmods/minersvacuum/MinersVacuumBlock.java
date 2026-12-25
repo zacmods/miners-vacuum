@@ -1,7 +1,5 @@
 package com.zacmods.minersvacuum;
 
-import org.jspecify.annotations.Nullable;
-
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
@@ -36,7 +34,6 @@ public class MinersVacuumBlock extends BaseEntityBlock {
 		return new MinersVacuumBlockEntity(pos, state);
 	}
 
-	@Nullable
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
 		return level.isClientSide() ? null : createTickerHelper(type, ModContent.MINERS_VACUUM_BLOCK_ENTITY.get(), MinersVacuumBlockEntity::serverTick);
