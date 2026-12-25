@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -59,7 +59,7 @@ public final class ModContent {
 	public static final RegistryObject<MenuType<MinersVacuumMenu>> MINERS_VACUUM_MENU =
 			MENUS.register("miners_vacuum", () -> new MenuType<>(MinersVacuumMenu::new, FeatureFlags.VANILLA_SET));
 
-	public static void register(BusGroup modBus) {
+	public static void register(IEventBus modBus) {
 		COMPONENTS.register(modBus);
 		BLOCKS.register(modBus);
 		ITEMS.register(modBus);

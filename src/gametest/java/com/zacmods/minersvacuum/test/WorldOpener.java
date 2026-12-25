@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 
 /** Presses Singleplayer and Create New World, so a check can run in a real world by itself. */
@@ -19,8 +20,8 @@ final class WorldOpener {
 	private int pressDelay;
 
 	WorldOpener() {
-		ScreenEvent.Init.Post.BUS.addListener(this::onScreenOpened);
-		TickEvent.ClientTickEvent.Post.BUS.addListener(this::onClientTick);
+		MinecraftForge.EVENT_BUS.addListener(this::onScreenOpened);
+		MinecraftForge.EVENT_BUS.addListener(this::onClientTick);
 	}
 
 	private void onScreenOpened(ScreenEvent.Init.Post event) {
@@ -48,11 +49,12 @@ final class WorldOpener {
 		toPress = null;
 		LOGGER.info("Pressing \"{}\"", widget.getMessage().getString());
 
+		// The button's press method changed shape between versions, so find it by name.
 		try {
 			for (Method method : widget.getClass().getMethods()) {
-				if (method.getName().equals("onPress") && method.getParameterCount() == 1) {
+				if (method.getName().equals("onPress") && method.getParameterCount() <= 1) {
 					method.setAccessible(true);
-					method.invoke(widget, new Object[] {null});
+					method.invoke(widget, method.getParameterCount() == 0 ? new Object[0] : new Object[] {null});
 					return;
 				}
 			}
