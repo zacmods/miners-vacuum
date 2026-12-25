@@ -28,12 +28,13 @@ public final class ModContent {
 
 	// Copies the chest's strength, map colour, sounds and flammability.
 	public static final Block MINERS_VACUUM = new MinersVacuumBlock(
-			BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST).setId(MINERS_VACUUM_BLOCK_KEY));
+			BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST));
 
-	// Stacks to 1 and can't be put inside container items, like a shulker box.
+	// Stacks to 1 and can't be put inside container items, like a shulker box. (Block items take
+	// their name from the block by themselves before 1.21.2.)
 	public static final Item MINERS_VACUUM_ITEM = new MinersVacuumItem(
 			MINERS_VACUUM,
-			new Item.Properties().stacksTo(1).useBlockDescriptionPrefix().setId(MINERS_VACUUM_ITEM_KEY));
+			new Item.Properties().stacksTo(1));
 
 	/** The filter row, stored on the item when a box is picked up. */
 	public static final DataComponentType<ItemContainerContents> FILTER_COMPONENT =

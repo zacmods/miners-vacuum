@@ -2,7 +2,6 @@ package com.zacmods.minersvacuum.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -49,13 +48,13 @@ public class MinersVacuumScreen extends AbstractContainerScreen<MinersVacuumMenu
 		int y = this.topPos;
 
 		// Title bar and the three storage rows.
-		graphics.blit(RenderType::guiTextured, CHEST_TEXTURE, x, y, 0, 0, WIDTH, TOP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(CHEST_TEXTURE, x, y, 0, 0, WIDTH, TOP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 		// Plain strip for the "Filter" label (borrowed from the blank area above the inventory).
-		graphics.blit(RenderType::guiTextured, CHEST_TEXTURE, x, y + GAP_Y, 0, 126, WIDTH, GAP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(CHEST_TEXTURE, x, y + GAP_Y, 0, 126, WIDTH, GAP_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
 		// One more row of slots for the filter.
-		graphics.blit(RenderType::guiTextured, CHEST_TEXTURE, x, y + FILTER_ROW_Y, 0, 17, WIDTH, 18, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(CHEST_TEXTURE, x, y + FILTER_ROW_Y, 0, 17, WIDTH, 18, TEXTURE_SIZE, TEXTURE_SIZE);
 		// Player inventory and hotbar.
-		graphics.blit(RenderType::guiTextured, CHEST_TEXTURE, x, y + BOTTOM_Y, 0, 126, WIDTH, 96, TEXTURE_SIZE, TEXTURE_SIZE);
+		graphics.blit(CHEST_TEXTURE, x, y + BOTTOM_Y, 0, 126, WIDTH, 96, TEXTURE_SIZE, TEXTURE_SIZE);
 
 		// Tint the filter slots so they read as different from storage.
 		for (int col = 0; col < 9; col++) {
