@@ -1,5 +1,7 @@
 package com.zacmods.minersvacuum;
 
+import java.util.Set;
+
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
@@ -25,8 +27,7 @@ public final class ModContent {
 
 	private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MinersVacuum.MOD_ID);
 	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MinersVacuum.MOD_ID);
-	private static final DeferredRegister.DataComponents COMPONENTS =
-			DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MinersVacuum.MOD_ID);
+	private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(MinersVacuum.MOD_ID);
 	private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
 			DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MinersVacuum.MOD_ID);
 	private static final DeferredRegister<MenuType<?>> MENUS =
@@ -34,13 +35,14 @@ public final class ModContent {
 
 	// Copies the chest's strength, map colour, sounds and flammability.
 	public static final DeferredBlock<MinersVacuumBlock> MINERS_VACUUM = BLOCKS.registerBlock(
-			"miners_vacuum", MinersVacuumBlock::new, () -> BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST));
+			"miners_vacuum", MinersVacuumBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST));
 
-	// Stacks to 1 and can't be put inside container items, like a shulker box.
+	// Stacks to 1 and can't be put inside container items, like a shulker box. (Block items take their name from the block by
+	// themselves before 1.21.2.)
 	public static final DeferredItem<MinersVacuumItem> MINERS_VACUUM_ITEM = ITEMS.registerItem(
 			"miners_vacuum",
 			properties -> new MinersVacuumItem(MINERS_VACUUM.get(), properties),
-			() -> new Item.Properties().stacksTo(1).useBlockDescriptionPrefix());
+			new Item.Properties().stacksTo(1));
 
 	/** The filter row, stored on the item when a box is picked up. */
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> FILTER_COMPONENT =
@@ -50,7 +52,7 @@ public final class ModContent {
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MinersVacuumBlockEntity>> MINERS_VACUUM_BLOCK_ENTITY =
 			BLOCK_ENTITIES.register("miners_vacuum",
-					() -> new BlockEntityType<>(MinersVacuumBlockEntity::new, MINERS_VACUUM.get()));
+					() -> new BlockEntityType<>(MinersVacuumBlockEntity::new, Set.of(MINERS_VACUUM.get()), null));
 
 	public static final DeferredHolder<MenuType<?>, MenuType<MinersVacuumMenu>> MINERS_VACUUM_MENU =
 			MENUS.register("miners_vacuum", () -> new MenuType<>(MinersVacuumMenu::new, FeatureFlags.VANILLA_SET));

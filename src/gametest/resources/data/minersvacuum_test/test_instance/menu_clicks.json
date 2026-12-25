@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "minersvacuum_test:menu_clicks",
-  "environment": "minersvacuum_test:menu_clicks",
-  "structure": "minecraft:empty",
-  "max_ticks": 20000,
-  "setup_ticks": 5
-}
