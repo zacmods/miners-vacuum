@@ -1,6 +1,7 @@
 package com.zacmods.minersvacuum.test;
 
-import java.util.function.Consumer;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,23 +9,25 @@ import org.slf4j.LoggerFactory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
@@ -33,12 +36,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
 
 import com.zacmods.minersvacuum.MinersVacuumBlockEntity;
 import com.zacmods.minersvacuum.MinersVacuumMenu;
@@ -46,50 +48,36 @@ import com.zacmods.minersvacuum.ModContent;
 
 /**
  * Plays through everything the mod promises in a real (screenless) game. Run with
- * {@code ./gradlew runGameTestServer}. Each test has its own environment file so they run one at a
- * time: the box reaches 16 blocks and would otherwise grab items from its neighbours.
+ * {@code ./gradlew runGameTestServer}. Each test is in its own batch so they run one at a time:
+ * the box reaches 16 blocks and would otherwise grab items from its neighbours.
  *
  * <p>The test server runs as fast as it can, so many ticks can pass before the area around a test has
  * finished loading (see {@link #loadArea}). Tests therefore wait for something to happen instead of for a fixed time.
  */
 @Mod("minersvacuum_test")
+@GameTestHolder("minersvacuum_test")
+@PrefixGameTestTemplate(false)
 public class MinersVacuumTests {
 	/** High enough above the ground that nothing from the test setup is in the way. */
 	private static final BlockPos BOX = new BlockPos(0, 10, 0);
+	private static final int MAX_TICKS = 20000;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("minersvacuum_test");
 
-	private static final DeferredRegister<Consumer<GameTestHelper>> TESTS =
-			DeferredRegister.create(Registries.TEST_FUNCTION, "minersvacuum_test");
-
-	public MinersVacuumTests(IEventBus modBus) {
-		add("capture_allay", MinersVacuumTests::captureAllay);
-		add("no_capture_without_sneaking", MinersVacuumTests::noCaptureWithoutSneaking);
-		add("pulls_items", MinersVacuumTests::pullsItems);
-		add("blocked_by_walls", MinersVacuumTests::blockedByWalls);
-		add("filter_only_takes_matches", MinersVacuumTests::filterOnlyTakesMatches);
-		add("redstone_pauses", MinersVacuumTests::redstonePauses);
-		add("keeps_contents_when_broken", MinersVacuumTests::keepsContentsWhenBroken);
-		add("creative_break_keeps_contents", MinersVacuumTests::creativeBreakKeepsContents);
-		add("menu_clicks", MinersVacuumTests::menuClicks);
-		add("automation", MinersVacuumTests::automation);
-		TESTS.register(modBus);
-	}
-
-	private static void add(String name, Consumer<GameTestHelper> test) {
-		TESTS.register(name, () -> test);
+	public MinersVacuumTests() {
 	}
 
 	// ---------------------------------------------------------------- tests
 
-	private static void captureAllay(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "capture_allay", timeoutTicks = MAX_TICKS)
+	public static void captureAllay(GameTestHelper helper) {
 		Player player = player(helper, GameType.SURVIVAL);
 		player.setShiftKeyDown(true);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST, 2));
 		LivingEntity allay = allay(helper);
 		allay.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD));
 
-		player.interactOn(allay, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		rightClick(player, allay);
 
 		check(helper, allay.isRemoved(), "the allay should be gone");
 		check(helper, player.getMainHandItem().is(Items.CHEST) && player.getMainHandItem().getCount() == 1, "exactly one chest should be used");
@@ -98,12 +86,13 @@ public class MinersVacuumTests {
 		finish(helper);
 	}
 
-	private static void noCaptureWithoutSneaking(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "no_capture_without_sneaking", timeoutTicks = MAX_TICKS)
+	public static void noCaptureWithoutSneaking(GameTestHelper helper) {
 		Player player = player(helper, GameType.SURVIVAL);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST, 2));
 		LivingEntity allay = allay(helper);
 
-		player.interactOn(allay, InteractionHand.MAIN_HAND, Vec3.ZERO);
+		rightClick(player, allay);
 
 		check(helper, !allay.isRemoved(), "the allay should stay");
 		check(helper, allay.getMainHandItem().is(Items.CHEST), "the allay should take the chest like in vanilla");
@@ -112,7 +101,8 @@ public class MinersVacuumTests {
 		finish(helper);
 	}
 
-	private static void pullsItems(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "pulls_items", timeoutTicks = MAX_TICKS)
+	public static void pullsItems(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 		ItemEntity first = drop(helper, new ItemStack(Items.DIAMOND, 40), 6, 0, 0);
 		ItemEntity second = drop(helper, new ItemStack(Items.DIAMOND, 40), -6, 2, 3);
@@ -131,7 +121,8 @@ public class MinersVacuumTests {
 				});
 	}
 
-	private static void blockedByWalls(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "blocked_by_walls", timeoutTicks = MAX_TICKS)
+	public static void blockedByWalls(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 		BlockPos cell = BOX.offset(5, 0, 0);
 
@@ -156,7 +147,8 @@ public class MinersVacuumTests {
 				});
 	}
 
-	private static void filterOnlyTakesMatches(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "filter_only_takes_matches", timeoutTicks = MAX_TICKS)
+	public static void filterOnlyTakesMatches(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 		box.getFilter().setItem(4, new ItemStack(Items.DIAMOND));
 		drop(helper, new ItemStack(Items.DIAMOND, 3), 4, 0, 0);
@@ -170,7 +162,8 @@ public class MinersVacuumTests {
 				});
 	}
 
-	private static void redstonePauses(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "redstone_pauses", timeoutTicks = MAX_TICKS)
+	public static void redstonePauses(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 		helper.setBlock(BOX.below(), Blocks.REDSTONE_BLOCK);
 		ItemEntity diamond = drop(helper, new ItemStack(Items.DIAMOND), 4, 0, 0);
@@ -185,7 +178,8 @@ public class MinersVacuumTests {
 				.thenExecute(() -> finish(helper));
 	}
 
-	private static void keepsContentsWhenBroken(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "keeps_contents_when_broken", timeoutTicks = MAX_TICKS)
+	public static void keepsContentsWhenBroken(GameTestHelper helper) {
 		ItemStack named = new ItemStack(ModContent.MINERS_VACUUM_ITEM.get());
 		named.set(DataComponents.CUSTOM_NAME, Component.literal("Dusty"));
 		fill(placeBox(helper, named));
@@ -195,7 +189,22 @@ public class MinersVacuumTests {
 		checkAndReplaceDrop(helper, true);
 	}
 
-	private static void creativeBreakKeepsContents(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "tooltip_lists_contents", timeoutTicks = MAX_TICKS)
+	public static void tooltipListsContents(GameTestHelper helper) {
+		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
+		fill(box);
+		ItemStack stack = new ItemStack(ModContent.MINERS_VACUUM_ITEM.get());
+		stack.applyComponents(box.collectComponents());
+
+		String tooltip = stack.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
+				.stream().map(Component::getString).collect(Collectors.joining(" | "));
+
+		check(helper, tooltip.contains("Diamond x12"), "hovering over a filled box should list what's inside, got: " + tooltip);
+		finish(helper);
+	}
+
+	@GameTest(template = "empty", batch = "creative_break_keeps_contents", timeoutTicks = MAX_TICKS)
+	public static void creativeBreakKeepsContents(GameTestHelper helper) {
 		fill(placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get())));
 		ServerLevel level = helper.getLevel();
 		BlockPos pos = helper.absolutePos(BOX);
@@ -206,7 +215,8 @@ public class MinersVacuumTests {
 		checkAndReplaceDrop(helper, false);
 	}
 
-	private static void menuClicks(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "menu_clicks", timeoutTicks = MAX_TICKS)
+	public static void menuClicks(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
 		Player player = player(helper, GameType.SURVIVAL);
 		player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 10));
@@ -217,39 +227,36 @@ public class MinersVacuumTests {
 
 		// Setting a filter slot must not use up the carried item.
 		menu.setCarried(new ItemStack(Items.DIAMOND, 5));
-		menu.clicked(MinersVacuumMenu.FILTER_START, 0, ContainerInput.PICKUP, player);
+		menu.clicked(MinersVacuumMenu.FILTER_START, 0, ClickType.PICKUP, player);
 		check(helper, menu.getCarried().getCount() == 5, "the carried item should not be used up");
 		check(helper, box.getFilter().getItem(0).is(Items.DIAMOND) && box.getFilter().getItem(0).getCount() == 1, "the filter should hold one copy");
 
 		// Number keys, throwing and double-clicking must never take the copy out.
-		menu.clicked(MinersVacuumMenu.FILTER_START, 0, ContainerInput.SWAP, player);
-		menu.clicked(MinersVacuumMenu.FILTER_START, 1, ContainerInput.THROW, player);
-		menu.clicked(MinersVacuumMenu.INVENTORY_START + 5, 0, ContainerInput.PICKUP_ALL, player);
+		menu.clicked(MinersVacuumMenu.FILTER_START, 0, ClickType.SWAP, player);
+		menu.clicked(MinersVacuumMenu.FILTER_START, 1, ClickType.THROW, player);
+		menu.clicked(MinersVacuumMenu.INVENTORY_START + 5, 0, ClickType.PICKUP_ALL, player);
 		check(helper, menu.getCarried().getCount() == 5 && count(player, Items.DIAMOND) == 0, "the copy must not become a real item");
 		check(helper, box.getFilter().getItem(0).is(Items.DIAMOND), "the filter should be unchanged");
 
 		// Shift-click clears a filter slot, and moves normal items into storage only.
 		menu.setCarried(ItemStack.EMPTY);
-		menu.clicked(MinersVacuumMenu.FILTER_START, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(MinersVacuumMenu.FILTER_START, 0, ClickType.QUICK_MOVE, player);
 		check(helper, box.getFilter().isEmpty() && count(player, Items.DIAMOND) == 0, "shift-click should clear the filter slot");
-		menu.clicked(MinersVacuumMenu.INVENTORY_START, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(MinersVacuumMenu.INVENTORY_START, 0, ClickType.QUICK_MOVE, player);
 		check(helper, count(box, Items.IRON_INGOT) == 10 && count(player, Items.IRON_INGOT) == 0, "shift-click should move items into storage");
-		menu.clicked(MinersVacuumMenu.INVENTORY_START + 1, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(MinersVacuumMenu.INVENTORY_START + 1, 0, ClickType.QUICK_MOVE, player);
 		check(helper, count(box, Items.SHULKER_BOX) == 0 && count(player, Items.SHULKER_BOX) == 1, "shulker boxes should be refused");
 		finish(helper);
 	}
 
-	private static void automation(GameTestHelper helper) {
+	@GameTest(template = "empty", batch = "automation", timeoutTicks = MAX_TICKS)
+	public static void automation(GameTestHelper helper) {
 		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM.get()));
-		var storage = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(BOX), Direction.UP);
+		IItemHandler storage = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(BOX), Direction.UP);
 
-		check(helper, storage != null && storage.size() == MinersVacuumBlockEntity.STORAGE_SIZE, "pipes should see the 27 storage slots");
-
-		try (Transaction transaction = Transaction.openRoot()) {
-			check(helper, storage.insert(0, ItemResource.of(Items.DIAMOND), 7, transaction) == 7, "pipes should be able to insert");
-			check(helper, storage.insert(1, ItemResource.of(Items.SHULKER_BOX), 1, transaction) == 0, "pipes should not insert shulker boxes");
-			transaction.commit();
-		}
+		check(helper, storage != null && storage.getSlots() == MinersVacuumBlockEntity.STORAGE_SIZE, "pipes should see the 27 storage slots");
+		check(helper, storage.insertItem(0, new ItemStack(Items.DIAMOND, 7), false).isEmpty(), "pipes should be able to insert");
+		check(helper, storage.insertItem(1, new ItemStack(Items.SHULKER_BOX), false).getCount() == 1, "pipes should not insert shulker boxes");
 
 		check(helper, count(box, Items.DIAMOND) == 7, "the inserted items should be stored");
 
@@ -265,6 +272,11 @@ public class MinersVacuumTests {
 
 	// ---------------------------------------------------------------- helpers
 
+	/** Right-clicks an entity. NeoForge's interact event (where the mod hooks in) fires inside. */
+	private static void rightClick(Player player, Entity target) {
+		player.interactOn(target, InteractionHand.MAIN_HAND);
+	}
+
 	private static void fill(MinersVacuumBlockEntity box) {
 		box.setItem(3, new ItemStack(Items.DIAMOND, 12));
 		box.getFilter().setItem(2, new ItemStack(Items.EMERALD));
@@ -272,11 +284,11 @@ public class MinersVacuumTests {
 
 	/** Checks that a broken box dropped once with everything inside, then places it and checks again. */
 	private static void checkAndReplaceDrop(GameTestHelper helper, boolean named) {
-		var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper));
+		List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper));
 		check(helper, drops.size() == 1, "only the box should drop, found " + drops.size() + " items");
-		ItemStack stack = drops.getFirst().getItem().copy();
+		ItemStack stack = drops.get(0).getItem().copy();
 		check(helper, stack.is(ModContent.MINERS_VACUUM_ITEM.get()) && stack.getCount() == 1, "the drop should be one box");
-		drops.getFirst().discard();
+		drops.get(0).discard();
 
 		MinersVacuumBlockEntity again = placeBox(helper, stack);
 		check(helper, again.getItem(3).is(Items.DIAMOND) && again.getItem(3).getCount() == 12, "storage should be kept");
@@ -317,14 +329,13 @@ public class MinersVacuumTests {
 
 	private static Player player(GameTestHelper helper, GameType mode) {
 		Player player = helper.makeMockPlayer(mode);
-		player.setPos(Vec3.atCenterOf(helper.absolutePos(BOX.offset(0, 0, 3))));
+		Vec3 at = Vec3.atCenterOf(helper.absolutePos(BOX.offset(0, 0, 3)));
+		player.setPos(at.x, at.y, at.z);
 		return player;
 	}
 
 	private static LivingEntity allay(GameTestHelper helper) {
-		EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("allay"));
-		Entity entity = helper.spawn(type, BOX);
-		return (LivingEntity) entity;
+		return helper.spawn(EntityType.ALLAY, BOX);
 	}
 
 	private static ItemEntity drop(GameTestHelper helper, ItemStack stack, int dx, int dy, int dz) {
@@ -348,7 +359,7 @@ public class MinersVacuumTests {
 		return count(player.getInventory(), item);
 	}
 
-	private static int count(net.minecraft.world.Container container, Item item) {
+	private static int count(Container container, Item item) {
 		int total = 0;
 
 		for (int i = 0; i < container.getContainerSize(); i++) {
@@ -361,7 +372,7 @@ public class MinersVacuumTests {
 	}
 
 	private static void check(GameTestHelper helper, boolean ok, String message) {
-		helper.assertTrue(ok, Component.literal(message));
+		helper.assertTrue(ok, message);
 	}
 
 	/** Clears up so the next test starts clean, then passes the test. */
