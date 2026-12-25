@@ -1,0 +1,21 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version '1.19.7'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.mc}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:0.17.3"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fapi}"
+}
+
+tasks.register('printClasspath') {
+	def files = provider { (sourceSets.client.compileClasspath.files + sourceSets.main.compileClasspath.files).collect { it.absolutePath }.unique() }
+	doLast {
+		file("classpath.txt").text = files.get().join("\n")
+	}
+}
