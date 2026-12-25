@@ -5,6 +5,8 @@ import java.lang.reflect.Method;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +27,8 @@ import com.zacmods.minersvacuum.client.MinersVacuumScreen;
 /**
  * Opens the box's screen in a real game window, to check that it opens and draws. Run with
  * {@code ./gradlew runScreenCheck}: it creates a world by itself, places a box and opens it. Prints
- * "SCREEN CHECK OK" once the screen has been drawn for a while. Does nothing in a normal game.
+ * "SCREEN CHECK OK" once the screen has been drawn for a while and saved as a screenshot (in
+ * run/screen-check/screenshots). Does nothing in a normal game.
  */
 public class ScreenCheck implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("minersvacuum_test");
@@ -35,6 +38,7 @@ public class ScreenCheck implements ClientModInitializer {
 	private volatile ServerPlayer player;
 	private int worldTicks;
 	private int framesDrawn;
+	private boolean screenshotTaken;
 
 	@Override
 	public void onInitializeClient() {
@@ -56,14 +60,15 @@ public class ScreenCheck implements ClientModInitializer {
 
 			if (screen instanceof MinersVacuumScreen) {
 				ScreenEvents.afterRender(screen).register((drawn, graphics, mouseX, mouseY, delta) -> {
-					if (++framesDrawn == 60) {
-						LOGGER.info("SCREEN CHECK OK");
-					}
+					framesDrawn++;
 				});
 			}
 		});
 
-		ClientTickEvents.END_CLIENT_TICK.register(client -> pressWhenReady());
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			pressWhenReady();
+			screenshotWhenReady(client);
+		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> player = handler.player);
 		ServerTickEvents.END_SERVER_TICK.register(server -> openBoxWhenReady());
 	}
@@ -91,6 +96,19 @@ public class ScreenCheck implements ClientModInitializer {
 		} catch (ReflectiveOperationException e) {
 			LOGGER.error("Pressing failed", e);
 		}
+	}
+
+	/** Takes a screenshot the same way F2 does, once the box's screen has been drawn for a while. */
+	private void screenshotWhenReady(Minecraft client) {
+		if (screenshotTaken || framesDrawn < 60 || !(client.screen instanceof MinersVacuumScreen)) {
+			return;
+		}
+
+		screenshotTaken = true;
+		Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), message -> {
+			LOGGER.info("Screenshot: {}", message.getString());
+			LOGGER.info("SCREEN CHECK OK");
+		});
 	}
 
 	private void openBoxWhenReady() {
