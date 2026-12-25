@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "minersvacuum_test:blocked_by_walls",
-  "environment": "minersvacuum_test:blocked_by_walls",
-  "structure": "minecraft:empty",
-  "max_ticks": 20000,
-  "setup_ticks": 5
-}
