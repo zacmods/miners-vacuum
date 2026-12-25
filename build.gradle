@@ -8,7 +8,7 @@ base {
 }
 
 java {
-	toolchain.languageVersion = JavaLanguageVersion.of(25)
+	toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
 // Automatic in-game checks, only added when a command has -Ptests. They are never in a normal build.
@@ -29,10 +29,14 @@ sourceSets.main {
 }
 
 minecraft {
+	// Minecraft before 26.1 is obfuscated, so the code is written against Mojang's names.
+	mappings channel: 'official', version: project.forge_version.split('-')[0]
+
 	runs {
 		configureEach {
 			workingDir = layout.projectDirectory.dir('run')
 			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+			systemProperty 'forge.enabledGameTestNamespaces', 'minersvacuum_test'
 		}
 
 		register('client')
@@ -73,7 +77,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
-	options.release = 25
+	options.release = 21
 }
 
 jar {
