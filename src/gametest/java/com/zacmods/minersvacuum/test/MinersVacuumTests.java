@@ -1,6 +1,7 @@
 package com.zacmods.minersvacuum.test;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +25,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
@@ -178,6 +180,20 @@ public class MinersVacuumTests {
 		helper.getLevel().destroyBlock(helper.absolutePos(BOX), true);
 
 		checkAndReplaceDrop(helper, true);
+	}
+
+	@GameTest(environment = "minersvacuum_test:tooltip_lists_contents", maxTicks = MAX_TICKS)
+	public void tooltipListsContents(GameTestHelper helper) {
+		MinersVacuumBlockEntity box = placeBox(helper, new ItemStack(ModContent.MINERS_VACUUM_ITEM));
+		fill(box);
+		ItemStack stack = new ItemStack(ModContent.MINERS_VACUUM_ITEM);
+		stack.applyComponents(box.collectComponents());
+
+		String tooltip = stack.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
+				.stream().map(Component::getString).collect(Collectors.joining(" | "));
+
+		check(helper, tooltip.contains("Diamond x12"), "hovering over a filled box should list what's inside, got: " + tooltip);
+		finish(helper);
 	}
 
 	@GameTest(environment = "minersvacuum_test:creative_break_keeps_contents", maxTicks = MAX_TICKS)
