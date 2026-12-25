@@ -97,10 +97,12 @@ jobs:
             grep -qE 'SCREEN CHECK OK|^BUILD |Failed to create|GLFW error' game.log && break
             sleep 5
           done
-          sleep 2
-          import -window root screen.png || true
+          sleep 3
+          # The game saves the screenshot itself (grabbing the virtual screen from outside gives a black picture).
+          shot=$(ls -t run/screen-check/screenshots/*.png 2>/dev/null | head -1)
+          if [ -n "$shot" ]; then cp "$shot" screen.png; else import -window root screen.png || true; fi
           grep -E 'minersvacuum_test|/ERROR|/FATAL|Exception|^BUILD' game.log | head -60
-          convert screen.png -quality 70 screen.jpg || true
+          convert screen.png -resize 1280x720 -quality 70 screen.jpg || true
           # The picture as text, for reading straight from the log.
           echo "PICTURE $(base64 -w0 screen.jpg)"
           grep -q 'SCREEN CHECK OK' game.log
