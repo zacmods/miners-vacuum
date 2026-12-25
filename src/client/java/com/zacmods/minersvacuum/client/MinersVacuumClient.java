@@ -2,7 +2,7 @@ package com.zacmods.minersvacuum.client;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 
-import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 import com.zacmods.minersvacuum.ModContent;
@@ -12,8 +12,8 @@ public final class MinersVacuumClient {
 	private MinersVacuumClient() {
 	}
 
-	public static void init(BusGroup modBus) {
-		FMLClientSetupEvent.getBus(modBus).addListener(MinersVacuumClient::onClientSetup);
+	public static void init(IEventBus modBus) {
+		modBus.addListener(MinersVacuumClient::onClientSetup);
 	}
 
 	private static void onClientSetup(FMLClientSetupEvent event) {

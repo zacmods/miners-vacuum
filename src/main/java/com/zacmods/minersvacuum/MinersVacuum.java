@@ -3,10 +3,12 @@ package com.zacmods.minersvacuum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.CreativeModeTabs;
 
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -20,20 +22,22 @@ public class MinersVacuum {
 	public static final String MOD_ID = "minersvacuum";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	public static ResourceLocation id(String path) {
+		return new ResourceLocation(MOD_ID, path);
 	}
 
-	public MinersVacuum(FMLJavaModLoadingContext context) {
-		ModContent.register(context.getModBusGroup());
+	public MinersVacuum() {
+		// FMLJavaModLoadingContext.get() rather than a constructor argument: Forge 1.21 (51.x) can't pass one.
+		IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+		ModContent.register(modBus);
 
-		BuildCreativeModeTabContentsEvent.BUS.addListener(MinersVacuum::addToCreativeTab);
+		modBus.addListener(MinersVacuum::addToCreativeTab);
 
 		// "Crafting": sneak + right-click an allay while holding a chest.
-		PlayerInteractEvent.EntityInteractSpecific.BUS.addListener(MinersVacuum::onEntityInteract);
+		MinecraftForge.EVENT_BUS.addListener(MinersVacuum::onEntityInteract);
 
 		if (FMLEnvironment.dist.isClient()) {
-			MinersVacuumClient.init(context.getModBusGroup());
+			MinersVacuumClient.init(modBus);
 		}
 
 		LOGGER.info("Miner's Vacuum loaded");
@@ -46,15 +50,12 @@ public class MinersVacuum {
 		}
 	}
 
-	/** Returns true when the click was used up here, which stops the game handling it as well. */
-	private static boolean onEntityInteract(PlayerInteractEvent.EntityInteractSpecific event) {
+	private static void onEntityInteract(PlayerInteractEvent.EntityInteractSpecific event) {
 		InteractionResult result = AllayCapture.onUseEntity(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
 
-		if (result == InteractionResult.PASS) {
-			return false;
+		if (result != InteractionResult.PASS) {
+			event.setCancellationResult(result);
+			event.setCanceled(true);
 		}
-
-		event.setCancellationResult(result);
-		return true;
 	}
 }
