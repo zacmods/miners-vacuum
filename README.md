@@ -1,4 +1,4 @@
-# Miner's Vacuum (NeoForge, Minecraft Java 26.1)
+# Miner's Vacuum (NeoForge, Minecraft Java 1.21.6–1.21.8)
 
 ![Miner's Vacuum](curseforge/banner.png)
 
@@ -68,16 +68,17 @@ mappings, and the game's code differs version by version (each branch's commit m
 changed). They also carry automatic in-game tests in `src/gametest`, which GitHub Actions runs on
 the oldest and newest Minecraft version each branch supports, along with a check that one jar
 works on both and a screenshot of the box's screen (printed in the log of the `screen` job).
-`./gradlew runGameTest` runs the tests and `./gradlew runScreenCheck` opens the screen locally.
+The NeoForge 1.x branches carry the same kind of tests; see Building below.
 
 **When a new Minecraft version comes out:** create a branch for the outgoing version from `main`
 (for example `26.4`), then update `main` to the new version.
 
 ## Building
-This is a **NeoForge** branch. The branches in the table above are the Fabric versions; each has a
-NeoForge twin with `neoforge-` in front of its name. `curseforge/NEOFORGE.md` lists the NeoForge jars.
+This is a **NeoForge** branch. The branches in the table above are the Fabric versions; the NeoForge versions
+are the `neoforge-` branches listed in `curseforge/NEOFORGE.md`. This one covers Minecraft 1.21.6–1.21.8 and
+shares its game code with the Fabric `1.21.6` branch.
 
-Requires JDK 25.
+Requires JDK 21 (the 26.x branches need JDK 25).
 
     ./gradlew build
 
@@ -88,9 +89,9 @@ folder. Nothing else is needed besides NeoForge.
 - `./gradlew runGameTestServer` plays through the mod's features automatically (`src/gametest`).
 - `./gradlew runScreenCheck` opens the box's screen in a real game window.
 
-GitHub runs all of these on every push. To bring a fix over from Fabric, merge the matching Fabric
-branch (`main` into `neoforge-26.4`, `26.3` into `neoforge-26.3`, and so on). If `fabric.mod.json`
-conflicts, keep it deleted.
+GitHub runs all of these on every push, on every Minecraft version this branch covers. The game code
+(block, block entity, menu, screen) is the Fabric `1.21.6` branch's with `.get()` added where it uses
+`ModContent`, so bring fixes over from there by cherry-picking the commit or by hand.
 
 ## Design options
 `design-options/` has the texture sets that were considered and their preview sheets. The
