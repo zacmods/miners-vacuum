@@ -1,7 +1,7 @@
 {
   "pack": {
     "description": "Miner's Vacuum",
-    "min_format": [101, 1],
-    "max_format": 101
+    "pack_format": 61,
+    "supported_formats": [46, 61]
   }
 }
